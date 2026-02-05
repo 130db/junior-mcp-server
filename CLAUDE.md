@@ -15,7 +15,7 @@ No test or lint tooling is configured yet.
 
 ## What This Project Is
 
-Junior is an MCP (Model Context Protocol) server that acts as a sidecar to Claude Code — delegating tasks to OpenAI's GPT-5.2-Codex with extended thinking. It exposes three tools over stdio:
+Junior is an MCP (Model Context Protocol) server that acts as a sidecar to Claude Code — delegating tasks to OpenAI's GPT-5.2-Codex with extended thinking. It exposes tools over stdio:
 
 | Tool | Purpose | Reasoning Effort |
 |------|---------|-----------------|
@@ -23,6 +23,10 @@ Junior is an MCP (Model Context Protocol) server that acts as a sidecar to Claud
 | `junior_review` | Code review with senior-reviewer system prompt | Fixed: high |
 | `junior_brainstorm` | Creative brainstorming | Fixed: xhigh (maximum) |
 | `junior_fetch` | Fetch a web page and analyze its content | Fixed: medium |
+| `junior_read` | Read a file's contents (sandboxed to cwd) | N/A (no AI call) |
+| `junior_write` | Create or overwrite a file (sandboxed to cwd) | N/A (no AI call) |
+| `junior_edit` | Edit a file via search & replace (sandboxed to cwd) | N/A (no AI call) |
+| `junior_delete` | Delete a file (sandboxed to cwd) | N/A (no AI call) |
 
 ## Architecture
 
@@ -42,14 +46,18 @@ src/
     rate-limit.ts            # In-memory 429 rate limit tracker with Retry-After parsing
   cli/
     auth.ts                 # login/logout/status command handlers
+  fs/
+    sandbox.ts              # Path validation & working-directory sandbox
+    operations.ts           # CRUD: fsRead, fsWrite, fsEdit, fsDelete
 ```
 
 Key modules:
 1. **API** (`src/api/openai.ts`) — `resolveCredentials()` picks auth method (env var → standard API, OAuth tokens → ChatGPT backend), `callJunior()` makes the HTTP call, `formatResponse()` assembles output
 2. **Rate Limiter** (`src/api/rate-limit.ts`) — In-memory rate limit tracker. Records 429 responses with `Retry-After` parsing, blocks subsequent calls until cooldown expires. Resets on server restart.
 3. **Auth** (`src/auth/`) — OAuth PKCE flow, JWT decoding, token storage in `~/.junior/auth.json`
-4. **MCP server** (`src/server.ts`) — registers three tools with Zod schemas and tool annotations, connects via `StdioServerTransport`
-5. **CLI** (`src/cli/auth.ts`) — `junior auth login` opens browser for OAuth, `junior auth logout` clears tokens, `junior auth status` shows current method
+4. **File System** (`src/fs/`) — `sandbox.ts` validates paths stay within `process.cwd()` (symlink-safe), `operations.ts` provides `fsRead`, `fsWrite`, `fsEdit`, `fsDelete`
+5. **MCP server** (`src/server.ts`) — registers tools with Zod schemas and tool annotations, connects via `StdioServerTransport`
+6. **CLI** (`src/cli/auth.ts`) — `junior auth login` opens browser for OAuth, `junior auth logout` clears tokens, `junior auth status` shows current method
 
 ## Key Conventions
 
@@ -59,6 +67,10 @@ Key modules:
 - **Tool annotations** — each tool declares `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`
 - **Error handling** — all tool handlers wrap in try/catch and return `isError: true` on failure
 - **OpenAI "developer" role** — system prompts use `role: "developer"` (not "system") per OpenAI Responses API
+
+## File System Sandbox
+
+All file tools (`junior_read`, `junior_write`, `junior_edit`, `junior_delete`) are sandboxed to `process.cwd()`. Path traversal (`..`), absolute paths outside cwd, and symlinks pointing outside cwd are rejected. Parent directories are created automatically on write.
 
 ## Environment Variables
 

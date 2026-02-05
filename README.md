@@ -16,6 +16,10 @@ Because two brains are better than one. Claude is your lead dev. Junior is the e
 | `junior_review` | Code review with deep analysis | Always high |
 | `junior_brainstorm` | Creative brainstorming mode | Always xhigh (maximum thinking) |
 | `junior_fetch` | Fetch a web page and analyze its content | Always medium |
+| `junior_read` | Read a file from working directory | N/A |
+| `junior_write` | Create or overwrite a file | N/A |
+| `junior_edit` | Edit a file (search & replace) | N/A |
+| `junior_delete` | Delete a file | N/A |
 
 ## Authentication
 
@@ -99,6 +103,17 @@ Just talk to Claude Code naturally:
 - *"ask junior what it thinks about this architecture"*
 - *"get junior to think hard about how to optimize this query"*
 - *"ask junior to fetch https://example.com and get the first headline"*
+
+## File Operations
+
+Junior has file system tools sandboxed to the current working directory:
+
+- **`junior_read`** — Read file contents
+- **`junior_write`** — Create or overwrite files (auto-creates directories)
+- **`junior_edit`** — Search-and-replace edit (old text must match exactly once)
+- **`junior_delete`** — Delete a file
+
+All paths are relative to the working directory. Path traversal (`../`) and symlinks escaping the sandbox are rejected.
 
 ## Environment Variables
 
