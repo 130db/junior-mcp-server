@@ -394,6 +394,58 @@ Returns: Confirmation with the absolute path written.`,
 	},
 );
 
+// === Tool 7: junior_edit ===
+
+server.registerTool(
+	"junior_edit",
+	{
+		title: "Junior Edit File",
+		description: `Edit a file using exact search-and-replace. Finds old_text in the file and replaces it with new_text. The old_text must appear exactly once in the file.
+
+Sandbox: ${getSandboxRoot()}
+
+Args:
+  - path (string): Relative path to the file
+  - old_text (string): Exact text to find (must match exactly once)
+  - new_text (string): Replacement text
+
+Returns: Confirmation. Fails if old_text is not found or matches multiple times.`,
+		inputSchema: {
+			path: z.string().min(1).describe("Relative path to the file"),
+			old_text: z
+				.string()
+				.min(1)
+				.describe("Exact text to find in the file (must be unique)"),
+			new_text: z.string().describe("Text to replace it with"),
+		},
+		annotations: {
+			readOnlyHint: false,
+			destructiveHint: true,
+			idempotentHint: false,
+			openWorldHint: false,
+		},
+	},
+	async (params) => {
+		try {
+			await fsEdit(params.path, params.old_text, params.new_text);
+			return {
+				content: [
+					{
+						type: "text" as const,
+						text: `✅ Edited: ${params.path}`,
+					},
+				],
+			};
+		} catch (error: unknown) {
+			const msg = error instanceof Error ? error.message : String(error);
+			return {
+				content: [{ type: "text" as const, text: `❌ Edit failed: ${msg}` }],
+				isError: true,
+			};
+		}
+	},
+);
+
 export async function startServer(): Promise<void> {
 	const transport = new StdioServerTransport();
 	await server.connect(transport);
