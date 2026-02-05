@@ -136,6 +136,12 @@ Delegate to Junior as a sub-agent in these situations:
 ### When to use `junior_fetch`
 - **Web search and research** — When you need to look up documentation, API references, changelogs, or any web content, delegate to `junior_fetch` instead of fetching yourself. Junior will fetch the page and extract the relevant information.
 
+### When to use file tools (`junior_read`, `junior_write`, `junior_edit`, `junior_delete`)
+- **When delegating multi-step tasks to Junior** — Use `ask_junior` to analyze code, then apply Junior's suggested changes using `junior_edit` or `junior_write`. This lets Junior act as a full sub-agent: think → then apply.
+- **When Junior needs to read files you haven't loaded** — Instead of reading a file yourself and pasting it into an `ask_junior` prompt, use `junior_read` to grab the content, then pass it along. Useful when you don't know which files Junior will need upfront.
+- **When applying Junior's output to disk** — After `ask_junior` returns code suggestions or generated files, use `junior_write` to write them directly rather than copying content through your own Write tool.
+- **Do NOT use these for your own file operations** — You already have Read, Write, Edit tools. Junior's file tools are for workflows where Junior is involved in deciding what to read or write.
+
 ### How to delegate effectively
 - Provide full context in the prompt — include relevant code, file contents, error messages, and constraints. Junior has a 400K token context window, so don't be shy about including everything he needs.
 - Be specific about what you want back — "analyze this code for performance issues" is better than "look at this code."
