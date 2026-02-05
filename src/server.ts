@@ -347,6 +347,53 @@ Returns: File contents as text.`,
 	},
 );
 
+// === Tool 6: junior_write ===
+
+server.registerTool(
+	"junior_write",
+	{
+		title: "Junior Write File",
+		description: `Create or overwrite a file. Creates parent directories automatically.
+
+Sandbox: ${getSandboxRoot()}
+
+Args:
+  - path (string): Relative path to the file (e.g., "src/utils.ts")
+  - content (string): The file contents to write
+
+Returns: Confirmation with the absolute path written.`,
+		inputSchema: {
+			path: z.string().min(1).describe("Relative path to the file"),
+			content: z.string().describe("The file contents to write"),
+		},
+		annotations: {
+			readOnlyHint: false,
+			destructiveHint: true,
+			idempotentHint: true,
+			openWorldHint: false,
+		},
+	},
+	async (params) => {
+		try {
+			const absolutePath = await fsWrite(params.path, params.content);
+			return {
+				content: [
+					{
+						type: "text" as const,
+						text: `✅ Written: ${absolutePath}`,
+					},
+				],
+			};
+		} catch (error: unknown) {
+			const msg = error instanceof Error ? error.message : String(error);
+			return {
+				content: [{ type: "text" as const, text: `❌ Write failed: ${msg}` }],
+				isError: true,
+			};
+		}
+	},
+);
+
 export async function startServer(): Promise<void> {
 	const transport = new StdioServerTransport();
 	await server.connect(transport);
