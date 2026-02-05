@@ -2,6 +2,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { callJunior, config, formatResponse } from "./api/openai.js";
+import { fsRead, fsWrite, fsEdit, fsDelete } from "./fs/operations.js";
+import { getSandboxRoot } from "./fs/sandbox.js";
 
 const server = new McpServer({
 	name: "junior-mcp-server",
@@ -299,6 +301,46 @@ Returns: Junior's analysis of the web content.`,
 						text: `❌ Junior's fetch failed: ${msg}`,
 					},
 				],
+				isError: true,
+			};
+		}
+	},
+);
+
+// === Tool 5: junior_read ===
+
+server.registerTool(
+	"junior_read",
+	{
+		title: "Junior Read File",
+		description: `Read a file's contents from the working directory.
+
+Sandbox: ${getSandboxRoot()}
+
+Args:
+  - path (string): Relative path to the file (e.g., "src/index.ts")
+
+Returns: File contents as text.`,
+		inputSchema: {
+			path: z.string().min(1).describe("Relative path to the file"),
+		},
+		annotations: {
+			readOnlyHint: true,
+			destructiveHint: false,
+			idempotentHint: true,
+			openWorldHint: false,
+		},
+	},
+	async (params) => {
+		try {
+			const content = await fsRead(params.path);
+			return {
+				content: [{ type: "text" as const, text: content }],
+			};
+		} catch (error: unknown) {
+			const msg = error instanceof Error ? error.message : String(error);
+			return {
+				content: [{ type: "text" as const, text: `❌ Read failed: ${msg}` }],
 				isError: true,
 			};
 		}
