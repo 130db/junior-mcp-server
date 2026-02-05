@@ -446,6 +446,51 @@ Returns: Confirmation. Fails if old_text is not found or matches multiple times.
 	},
 );
 
+// === Tool 8: junior_delete ===
+
+server.registerTool(
+	"junior_delete",
+	{
+		title: "Junior Delete File",
+		description: `Delete a file from the working directory.
+
+Sandbox: ${getSandboxRoot()}
+
+Args:
+  - path (string): Relative path to the file to delete
+
+Returns: Confirmation. Fails if the file doesn't exist or is a directory.`,
+		inputSchema: {
+			path: z.string().min(1).describe("Relative path to the file"),
+		},
+		annotations: {
+			readOnlyHint: false,
+			destructiveHint: true,
+			idempotentHint: false,
+			openWorldHint: false,
+		},
+	},
+	async (params) => {
+		try {
+			await fsDelete(params.path);
+			return {
+				content: [
+					{
+						type: "text" as const,
+						text: `✅ Deleted: ${params.path}`,
+					},
+				],
+			};
+		} catch (error: unknown) {
+			const msg = error instanceof Error ? error.message : String(error);
+			return {
+				content: [{ type: "text" as const, text: `❌ Delete failed: ${msg}` }],
+				isError: true,
+			};
+		}
+	},
+);
+
 export async function startServer(): Promise<void> {
 	const transport = new StdioServerTransport();
 	await server.connect(transport);
