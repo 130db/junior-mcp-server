@@ -14,7 +14,7 @@ const RETRYABLE_STATUSES = new Set([502, 503, 504]);
 
 // Resolve config from env vars with defaults
 export const config = {
-	model: process.env.JUNIOR_MODEL ?? "gpt-5.4-codex",
+	model: process.env.JUNIOR_MODEL ?? "gpt-5.4",
 	reasoningEffort: process.env.JUNIOR_REASONING ?? "high",
 };
 

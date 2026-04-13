@@ -70,7 +70,7 @@ Key modules:
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `OPENAI_API_KEY` | No | — | OpenAI API key. If not set, uses OAuth tokens from `junior auth login` |
-| `JUNIOR_MODEL` | No | `gpt-5.4-codex` | Model to use |
+| `JUNIOR_MODEL` | No | `gpt-5.4` | Model to use |
 | `JUNIOR_REASONING` | No | `high` | Default reasoning effort (`low`/`medium`/`high`/`xhigh`) |
 | `JUNIOR_TIMEOUT_MS` | No | `30000` | Timeout in ms for OpenAI API calls |
 

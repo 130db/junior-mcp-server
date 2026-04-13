@@ -105,7 +105,7 @@ Just talk to Claude Code naturally:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `OPENAI_API_KEY` | (optional) | OpenAI API key. If not set, uses OAuth tokens |
-| `JUNIOR_MODEL` | `gpt-5.4-codex` | Which OpenAI model Junior uses |
+| `JUNIOR_MODEL` | `gpt-5.4` | Which OpenAI model Junior uses |
 | `JUNIOR_REASONING` | `high` | Default reasoning effort: `low`, `medium`, `high`, `xhigh` |
 | `JUNIOR_TIMEOUT_MS` | `30000` | Timeout in ms for OpenAI API calls |
 
@@ -126,6 +126,14 @@ Now you have both `junior` (heavy thinker) and `junior-fast` (quick answers).
 If OpenAI returns a **429** (rate limited), Junior records the cooldown from the `Retry-After` header (defaults to 60 s if absent). During cooldown, all tool calls return immediately with a message showing the remaining wait time. The cooldown resets when the server restarts.
 
 Transient **502 / 503 / 504** responses are automatically retried up to twice with a short backoff (1 s, then 2 s) before surfacing the error.
+
+## Model History
+
+| Date | Change |
+|------|--------|
+| April 14, 2026 | `gpt-5.2-codex` removed for ChatGPT OAuth (sign-in) users. Default updated to `gpt-5.4`. API-key users are unaffected. |
+
+> **Note:** `gpt-5.2-codex` was available from April 7, 2026 only for API-key workflows. OAuth users must use `gpt-5.4`, `gpt-5.3-codex`, or `gpt-5.4-mini`. See [Codex models](https://developers.openai.com/codex/models) for the current list.
 
 ## License
 
