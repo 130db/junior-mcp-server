@@ -90,6 +90,10 @@ Inside Claude Code:
 ```
 You should see `junior` connected.
 
+### 4. (Optional) Auto-approve Junior tools
+
+By default Claude Code will ask for permission each time it calls a Junior tool. To pre-approve them, create `.claude/settings.local.json` in your project root. See [`docs/claude-settings-example.json`](docs/claude-settings-example.json) for a starting point — copy and adjust to your preference. This file is per-user and should not be committed.
+
 ## Usage
 
 Just talk to Claude Code naturally:
