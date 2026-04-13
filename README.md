@@ -114,7 +114,7 @@ Just talk to Claude Code naturally:
 ```bash
 claude mcp add junior-fast \
   --env OPENAI_API_KEY=sk-your-key \
-  --env JUNIOR_MODEL=gpt-5.2 \
+  --env JUNIOR_MODEL=gpt-5.4-mini \
   --env JUNIOR_REASONING=medium \
   -- node /path/to/junior-mcp-server/dist/index.js
 ```
