@@ -15,7 +15,7 @@ Because two brains are better than one. Claude is your lead dev. Junior is the e
 | `ask_junior` | General-purpose — ask Junior anything | Configurable (default: high) |
 | `junior_review` | Code review with deep analysis | Always high |
 | `junior_brainstorm` | Creative brainstorming mode | Always xhigh (maximum thinking) |
-| `junior_fetch` | Fetch a web page and analyze its content | Always medium |
+| `junior_fetch` | Fetch a web page, strip noise, and analyze the content | Always medium |
 
 ## Authentication
 
@@ -107,6 +107,7 @@ Just talk to Claude Code naturally:
 | `OPENAI_API_KEY` | (optional) | OpenAI API key. If not set, uses OAuth tokens |
 | `JUNIOR_MODEL` | `gpt-5.2-codex` | Which OpenAI model Junior uses |
 | `JUNIOR_REASONING` | `high` | Default reasoning effort: `low`, `medium`, `high`, `xhigh` |
+| `JUNIOR_TIMEOUT_MS` | `30000` | Timeout in ms for OpenAI API calls |
 
 ## Example: Switch to a cheaper model for simple tasks
 
@@ -120,9 +121,11 @@ claude mcp add junior-fast \
 
 Now you have both `junior` (heavy thinker) and `junior-fast` (quick answers).
 
-## Rate Limiting
+## Rate Limiting & Retries
 
-If OpenAI returns a 429 (rate limited) response, Junior records the cooldown period from the `Retry-After` header (defaults to 60 seconds if absent). During cooldown, all tool calls return immediately with a message showing the remaining wait time instead of hitting the API. The cooldown resets when the server restarts.
+If OpenAI returns a **429** (rate limited), Junior records the cooldown from the `Retry-After` header (defaults to 60 s if absent). During cooldown, all tool calls return immediately with a message showing the remaining wait time. The cooldown resets when the server restarts.
+
+Transient **502 / 503 / 504** responses are automatically retried up to twice with a short backoff (1 s, then 2 s) before surfacing the error.
 
 ## License
 

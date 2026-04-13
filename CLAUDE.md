@@ -11,7 +11,12 @@ pnpm start            # Run the compiled MCP server (dist/index.js)
 pnpm dev              # Watch mode — rebuild on file changes
 ```
 
-No test or lint tooling is configured yet.
+Lint and format with Biome:
+
+```bash
+pnpm biome check src/     # lint
+pnpm biome format src/    # format
+```
 
 ## What This Project Is
 
@@ -67,6 +72,7 @@ Key modules:
 | `OPENAI_API_KEY` | No | — | OpenAI API key. If not set, uses OAuth tokens from `junior auth login` |
 | `JUNIOR_MODEL` | No | `gpt-5.2-codex` | Model to use |
 | `JUNIOR_REASONING` | No | `high` | Default reasoning effort (`low`/`medium`/`high`/`xhigh`) |
+| `JUNIOR_TIMEOUT_MS` | No | `30000` | Timeout in ms for OpenAI API calls |
 
 ## Claude Code Integration
 
@@ -94,7 +100,7 @@ Regex: `^(feat|fix|perf|test|docs|refactor|build|ci|chore|revert)(\([a-zA-Z0-9 ]
 - Example: `feat(api): Add category filter`
 - Do NOT append `Co-Authored-By` or any other trailers to commit messages.
 - PRs should include: summary, linked issues, steps to test, notes on migrations, config changes.
-- CI readiness: ensure `pytest` and `ruff check .` pass locally before requesting review.
+- CI readiness: ensure `pnpm build` and `pnpm biome check src/` pass locally before requesting review.
 
 ## Rules
 
