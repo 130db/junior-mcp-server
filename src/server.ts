@@ -262,9 +262,9 @@ Returns: Junior's analysis of the web content.`,
 	},
 	async (params) => {
 		const systemPrompt =
-			"You are a web content analyst. You receive raw HTML from a fetched web page. " +
+			"You are a web content analyst. You receive the text content of a fetched web page. " +
 			"Extract the requested information clearly and concisely. " +
-			"Ignore navigation, ads, scripts, and other boilerplate — focus on the main content.";
+			"Ignore navigation, ads, and other boilerplate — focus on the main content.";
 
 		try {
 			const response = await fetch(params.url);
@@ -274,7 +274,13 @@ Returns: Junior's analysis of the web content.`,
 				);
 			}
 			const html = await response.text();
-			const prompt = `${params.prompt}\n\nHere is the raw HTML from ${params.url}:\n\n${html}`;
+			// Strip scripts, styles, and comments before sending to Junior — reduces noise and token cost
+			const content = html
+				.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+				.replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
+				.replace(/<!--[\s\S]*?-->/g, "")
+				.trim();
+			const prompt = `${params.prompt}\n\nHere is the content from ${params.url}:\n\n${content}`;
 
 			const result = await callJunior(prompt, "medium", systemPrompt);
 			return {
