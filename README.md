@@ -105,7 +105,7 @@ Just talk to Claude Code naturally:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `OPENAI_API_KEY` | (optional) | OpenAI API key. If not set, uses OAuth tokens |
-| `JUNIOR_MODEL` | `gpt-5.2-codex` | Which OpenAI model Junior uses |
+| `JUNIOR_MODEL` | `gpt-5.4-codex` | Which OpenAI model Junior uses |
 | `JUNIOR_REASONING` | `high` | Default reasoning effort: `low`, `medium`, `high`, `xhigh` |
 | `JUNIOR_TIMEOUT_MS` | `30000` | Timeout in ms for OpenAI API calls |
 

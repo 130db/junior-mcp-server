@@ -19,7 +19,7 @@
     "mcp",
     "openai",
     "claude-code",
-    "gpt-5.2-codex",
+    "gpt-5.4-codex",
     "junior"
   ],
   "license": "MIT",
