@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Rejects any commit that adds or changes the root TODO.md, which is local-only (REPO_STANDARDS P1); deleting a tracked one is allowed.
+set -euo pipefail
+
+if command -v tput >/dev/null 2>&1 && [ -t 1 ]; then
+  BOLD="$(tput bold)"
+  RED="$(tput setaf 1)"
+  NORMAL="$(tput sgr0)"
+else
+  BOLD=""
+  RED=""
+  NORMAL=""
+fi
+
+# Paths are relative to the repo root, so only the root TODO.md matches; D is left out on purpose, since untracking it is the fix.
+STAGED="$(git diff --cached --name-only --diff-filter=ACMR)"
+
+if grep -qxF 'TODO.md' <<<"$STAGED"; then
+  # Resolved, not .git/info/exclude: in a linked worktree .git is a file and exclude lives in the common dir.
+  EXCLUDE="$(git rev-parse --git-path info/exclude)"
+  printf '%s\n' "${RED}${BOLD}ERROR${NORMAL}: TODO.md is staged for commit."
+  printf '\n'
+  printf '%s\n' "  TODO.md is local-only in every repo: it is ignored through .git/info/exclude"
+  printf '%s\n' "  and must never be committed."
+  printf '\n'
+  printf '%s\n' "${BOLD}Fix${NORMAL}:"
+  printf '%s\n' "  git rm --cached TODO.md"
+  printf '%s\n' "  grep -qxF '/TODO.md' '$EXCLUDE' || printf '/TODO.md\\n' >> '$EXCLUDE'"
+  printf '\n'
+  printf '%s\n' "  The first line unstages it (and untracks it, if it was tracked); the file stays on disk."
+  exit 1
+fi
+
+exit 0

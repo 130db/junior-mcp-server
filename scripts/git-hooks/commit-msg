@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Rejects any commit message that is not one conventional-commit line (REPO_STANDARDS P1); em and en dashes are rewritten to hyphens first.
+set -euo pipefail
+
+if command -v tput >/dev/null 2>&1 && [ -t 1 ]; then
+  BOLD="$(tput bold)"
+  RED="$(tput setaf 1)"
+  GREEN="$(tput setaf 2)"
+  NORMAL="$(tput sgr0)"
+else
+  BOLD=""
+  RED=""
+  GREEN=""
+  NORMAL=""
+fi
+
+PATTERN='^(feat|fix|perf|test|docs|refactor|build|ci|chore|revert)(\([a-zA-Z0-9 ]+\))?!?: [A-Z].+[^.]$'
+
+MSG_FILE="${1:?Missing commit message file path}"
+
+# Em dash (U+2014) and en dash (U+2013) become plain hyphens, byte-wise UTF-8, before any check.
+perl -i -pe 's/ \xE2\x80[\x93\x94] / - /g; s/\xE2\x80[\x93\x94]/-/g' "$MSG_FILE"
+TITLE="$(head -n 1 "$MSG_FILE" | tr -d '\r')"
+
+if ! grep -Eq "$PATTERN" <<<"$TITLE"; then
+  printf '%s\n' "${RED}${BOLD}ERROR${NORMAL}: Commit title does not match required format."
+  printf '\n'
+  printf '%s\n' "${BOLD}Required format${NORMAL}:"
+  printf '%s\n' "  <type>(<optional scope>)!: <Capitalized description>"
+  printf '\n'
+  printf '%s\n' "Scope: letters, digits and spaces. Breaking change: exclamation mark before the colon."
+  printf '%s\n' "No trailing period."
+  printf '\n'
+  printf '%s\n' "${GREEN}${BOLD}Allowed types${NORMAL}:"
+  printf '%s\n' "  ${BOLD}feat${NORMAL}     - New feature"
+  printf '%s\n' "  ${BOLD}fix${NORMAL}      - Bug fix"
+  printf '%s\n' "  ${BOLD}perf${NORMAL}     - Performance improvement"
+  printf '%s\n' "  ${BOLD}test${NORMAL}     - Adding or correcting tests"
+  printf '%s\n' "  ${BOLD}docs${NORMAL}     - Documentation only"
+  printf '%s\n' "  ${BOLD}refactor${NORMAL} - Code change (no bug fix or feature)"
+  printf '%s\n' "  ${BOLD}build${NORMAL}    - Build system or dependencies"
+  printf '%s\n' "  ${BOLD}ci${NORMAL}       - CI configuration"
+  printf '%s\n' "  ${BOLD}chore${NORMAL}    - Routine tasks, maintenance"
+  printf '%s\n' "  ${BOLD}revert${NORMAL}   - Revert previous changes"
+  printf '\n'
+  printf '%s\n' "${BOLD}Valid examples${NORMAL}:"
+  printf '%s\n' "  feat: Add user authentication"
+  printf '%s\n' "  fix(API): Handle null response correctly"
+  printf '%s\n' "  feat(API)!: Remove deprecated v1 endpoints"
+  printf '\n'
+  printf '%s\n' "${BOLD}Got${NORMAL}:"
+  printf '%s\n' "  ${RED}${TITLE}${NORMAL}"
+  exit 1
+fi
+
+# Everything from the `git commit -v` scissors line down is the diff, not the message.
+MESSAGE="$(sed '/^# -* >8 -*$/,$d' "$MSG_FILE" | grep -v '^#' | grep '[^[:space:]]' || true)"
+LINE_COUNT="$(printf '%s\n' "$MESSAGE" | grep -c '[^[:space:]]' || true)"
+
+if [ "$LINE_COUNT" -gt 1 ]; then
+  printf '%s\n' "${RED}${BOLD}ERROR${NORMAL}: Commit message must be a single line."
+  printf '\n'
+  printf '%s\n' "  No body, no trailers, no explanation paragraphs. The title is the whole message."
+  printf '%s\n' "  Put the reasoning in the code, the docs, or the PR - not in git log."
+  printf '\n'
+  printf '%s\n' "${BOLD}Got ${LINE_COUNT} non-empty lines${NORMAL}:"
+  printf '%s\n' "$MESSAGE" | while IFS= read -r line || [ -n "$line" ]; do
+    printf '%s\n' "  ${RED}${line}${NORMAL}"
+  done
+  exit 1
+fi
+
+exit 0
