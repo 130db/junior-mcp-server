@@ -13,6 +13,7 @@
 ### Task 1: Create the rate limit tracker module
 
 **Files:**
+
 - Create: `src/api/rate-limit.ts`
 
 **Step 1: Create `src/api/rate-limit.ts` with the rate limiter**
@@ -81,16 +82,19 @@ git commit -m "feat(api): Add rate limit tracker module"
 ### Task 2: Integrate rate limit tracking into `callJunior()`
 
 **Files:**
+
 - Modify: `src/api/openai.ts`
 
 **Step 1: Add the pre-call check and post-error recording**
 
 At the top of `src/api/openai.ts`, add import:
+
 ```typescript
 import { checkRateLimit, recordRateLimit } from "./rate-limit.js";
 ```
 
 In `callJunior()`, add the rate limit check as the very first thing:
+
 ```typescript
 export async function callJunior(
 	prompt: string,
@@ -108,17 +112,18 @@ export async function callJunior(
 ```
 
 In the error-handling block (where `!response.ok` is checked), add rate limit recording before throwing:
+
 ```typescript
-	if (!response.ok) {
-		const errorBody = await response.text();
-		if (response.status === 429) {
-			recordRateLimit(response.headers.get("retry-after"));
-		}
-		throw new Error(
-			`Junior got rejected (${response.status}): ${errorBody}\n` +
-				`Model: ${config.model} | Reasoning: ${reasoningEffort}`,
-		);
+if (!response.ok) {
+	const errorBody = await response.text();
+	if (response.status === 429) {
+		recordRateLimit(response.headers.get("retry-after"));
 	}
+	throw new Error(
+		`Junior got rejected (${response.status}): ${errorBody}\n` +
+			`Model: ${config.model} | Reasoning: ${reasoningEffort}`,
+	);
+}
 ```
 
 **Step 2: Verify it compiles**
@@ -138,17 +143,20 @@ git commit -m "feat(api): Integrate rate limit check and recording into callJuni
 ### Task 3: Update documentation
 
 **Files:**
+
 - Modify: `CLAUDE.md`
 - Modify: `README.md` (if it exists and documents behavior)
 
 **Step 1: Add rate limiting behavior to CLAUDE.md Architecture section**
 
 Add a bullet to the "Key modules" list in CLAUDE.md:
+
 ```
 3. **Rate Limiter** (`src/api/rate-limit.ts`) — In-memory rate limit tracker. Records 429 responses with `Retry-After` parsing, blocks subsequent calls until cooldown expires. Resets on server restart.
 ```
 
 Update the architecture tree to include the new file:
+
 ```
   api/
     openai.ts               # callJunior(), formatResponse(), resolveCredentials()

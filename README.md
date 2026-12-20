@@ -10,16 +10,16 @@ Because two brains are better than one. Claude is your lead dev. Junior is the e
 
 ## Tools
 
-| Tool | What it does | Reasoning |
-|------|-------------|-----------|
-| `ask_junior` | General-purpose — ask Junior anything | Configurable (default: high) |
-| `junior_review` | Code review with deep analysis | Always high |
-| `junior_brainstorm` | Creative brainstorming mode | Always xhigh (maximum thinking) |
-| `junior_fetch` | Fetch a web page and analyze its content | Always medium |
-| `junior_read` | Read a file from working directory | N/A |
-| `junior_write` | Create or overwrite a file | N/A |
-| `junior_edit` | Edit a file (search & replace) | N/A |
-| `junior_delete` | Delete a file | N/A |
+| Tool                | What it does                             | Reasoning                       |
+| ------------------- | ---------------------------------------- | ------------------------------- |
+| `ask_junior`        | General-purpose — ask Junior anything    | Configurable (default: high)    |
+| `junior_review`     | Code review with deep analysis           | Always high                     |
+| `junior_brainstorm` | Creative brainstorming mode              | Always xhigh (maximum thinking) |
+| `junior_fetch`      | Fetch a web page and analyze its content | Always medium                   |
+| `junior_read`       | Read a file from working directory       | N/A                             |
+| `junior_write`      | Create or overwrite a file               | N/A                             |
+| `junior_edit`       | Edit a file (search & replace)           | N/A                             |
+| `junior_delete`     | Delete a file                            | N/A                             |
 
 ## Authentication
 
@@ -91,6 +91,7 @@ claude mcp add junior \
 ### 3. Verify
 
 Inside Claude Code:
+
 ```
 /mcp
 ```
@@ -100,11 +101,11 @@ You should see `junior` connected.
 
 Just talk to Claude Code naturally:
 
-- *"ask junior to review this function"*
-- *"have junior brainstorm a caching strategy for this API"*
-- *"ask junior what it thinks about this architecture"*
-- *"get junior to think hard about how to optimize this query"*
-- *"ask junior to fetch https://example.com and get the first headline"*
+- _"ask junior to review this function"_
+- _"have junior brainstorm a caching strategy for this API"_
+- _"ask junior what it thinks about this architecture"_
+- _"get junior to think hard about how to optimize this query"_
+- _"ask junior to fetch https://example.com and get the first headline"_
 
 ## File Operations
 
@@ -119,11 +120,11 @@ All paths are relative to the working directory. Path traversal (`../`) and syml
 
 ## Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `OPENAI_API_KEY` | (optional) | OpenAI API key. If not set, uses OAuth tokens |
-| `JUNIOR_MODEL` | `gpt-5.2-codex` | Which OpenAI model Junior uses |
-| `JUNIOR_REASONING` | `high` | Default reasoning effort: `low`, `medium`, `high`, `xhigh` |
+| Variable           | Default         | Description                                                |
+| ------------------ | --------------- | ---------------------------------------------------------- |
+| `OPENAI_API_KEY`   | (optional)      | OpenAI API key. If not set, uses OAuth tokens              |
+| `JUNIOR_MODEL`     | `gpt-5.2-codex` | Which OpenAI model Junior uses                             |
+| `JUNIOR_REASONING` | `high`          | Default reasoning effort: `low`, `medium`, `high`, `xhigh` |
 
 ## Example: Switch to a cheaper model for simple tasks
 

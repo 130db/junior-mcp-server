@@ -19,16 +19,16 @@ Tests run with vitest, lint and formatting with Biome.
 
 Junior is an MCP (Model Context Protocol) server that acts as a sidecar to Claude Code — delegating tasks to OpenAI's GPT-5.2-Codex with extended thinking. It exposes tools over stdio:
 
-| Tool | Purpose | Reasoning Effort |
-|------|---------|-----------------|
-| `ask_junior` | General-purpose task delegation | Configurable (default: high) |
-| `junior_review` | Code review with senior-reviewer system prompt | Fixed: high |
-| `junior_brainstorm` | Creative brainstorming | Fixed: xhigh (maximum) |
-| `junior_fetch` | Fetch a web page and analyze its content | Fixed: medium |
-| `junior_read` | Read a file's contents (sandboxed to cwd) | N/A (no AI call) |
-| `junior_write` | Create or overwrite a file (sandboxed to cwd) | N/A (no AI call) |
-| `junior_edit` | Edit a file via search & replace (sandboxed to cwd) | N/A (no AI call) |
-| `junior_delete` | Delete a file (sandboxed to cwd) | N/A (no AI call) |
+| Tool                | Purpose                                             | Reasoning Effort             |
+| ------------------- | --------------------------------------------------- | ---------------------------- |
+| `ask_junior`        | General-purpose task delegation                     | Configurable (default: high) |
+| `junior_review`     | Code review with senior-reviewer system prompt      | Fixed: high                  |
+| `junior_brainstorm` | Creative brainstorming                              | Fixed: xhigh (maximum)       |
+| `junior_fetch`      | Fetch a web page and analyze its content            | Fixed: medium                |
+| `junior_read`       | Read a file's contents (sandboxed to cwd)           | N/A (no AI call)             |
+| `junior_write`      | Create or overwrite a file (sandboxed to cwd)       | N/A (no AI call)             |
+| `junior_edit`       | Edit a file via search & replace (sandboxed to cwd) | N/A (no AI call)             |
+| `junior_delete`     | Delete a file (sandboxed to cwd)                    | N/A (no AI call)             |
 
 ## Architecture
 
@@ -54,6 +54,7 @@ src/
 ```
 
 Key modules:
+
 1. **API** (`src/api/openai.ts`) — `resolveCredentials()` picks auth method (env var → standard API, OAuth tokens → ChatGPT backend), `callJunior()` makes the HTTP call, `formatResponse()` assembles output
 2. **Rate Limiter** (`src/api/rate-limit.ts`) — In-memory rate limit tracker. Records 429 responses with `Retry-After` parsing, blocks subsequent calls until cooldown expires. Resets on server restart.
 3. **Auth** (`src/auth/`) — OAuth PKCE flow, JWT decoding, token storage in `~/.junior/auth.json`
@@ -76,15 +77,16 @@ All file tools (`junior_read`, `junior_write`, `junior_edit`, `junior_delete`) a
 
 ## Environment Variables
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `OPENAI_API_KEY` | No | — | OpenAI API key. If not set, uses OAuth tokens from `junior auth login` |
-| `JUNIOR_MODEL` | No | `gpt-5.2-codex` | Model to use |
-| `JUNIOR_REASONING` | No | `high` | Default reasoning effort (`low`/`medium`/`high`/`xhigh`) |
+| Variable           | Required | Default         | Description                                                            |
+| ------------------ | -------- | --------------- | ---------------------------------------------------------------------- |
+| `OPENAI_API_KEY`   | No       | —               | OpenAI API key. If not set, uses OAuth tokens from `junior auth login` |
+| `JUNIOR_MODEL`     | No       | `gpt-5.2-codex` | Model to use                                                           |
+| `JUNIOR_REASONING` | No       | `high`          | Default reasoning effort (`low`/`medium`/`high`/`xhigh`)               |
 
 ## Claude Code Integration
 
 With API key:
+
 ```bash
 claude mcp add junior \
   --env OPENAI_API_KEY=sk-your-key \
@@ -92,6 +94,7 @@ claude mcp add junior \
 ```
 
 With OAuth (after `junior auth login`):
+
 ```bash
 claude mcp add junior \
   -- node /absolute/path/to/dist/index.js
@@ -121,30 +124,36 @@ Regex: `^(feat|fix|perf|test|docs|refactor|build|ci|chore|revert)(\([a-zA-Z0-9 ]
 Delegate to Junior as a sub-agent in these situations:
 
 ### When to use `ask_junior`
+
 - **Complex coding tasks with large context** — Junior supports up to 400K tokens of context. When you need to analyze, refactor, or reason about large codebases, pass the full context to Junior and let him think through it.
 - **Second opinion on architecture or implementation** — Before committing to a complex approach, ask Junior to evaluate tradeoffs.
 - **Deep analysis that benefits from extended thinking** — Use `reasoning_effort: "xhigh"` for problems that need careful, step-by-step reasoning.
 
 ### When to use `junior_review`
+
 - **Code review** — After writing or modifying code, pass it to `junior_review` for a thorough review. Junior will analyze for bugs, security issues, performance problems, and style.
 - **Pre-commit sanity check** — Before committing complex changes, have Junior review the diff to catch issues you might have missed.
 - **Focused reviews** — Use the `focus` parameter to target specific concerns like `"security"`, `"performance"`, or `"readability"`.
 
 ### When to use `junior_brainstorm`
+
 - **Architecture and design decisions** — When facing multiple valid approaches, let Junior brainstorm with maximum thinking power (xhigh) and rank options by recommendation.
 - **Naming and API design** — When naming things or designing interfaces, Junior can generate diverse options with tradeoff analysis.
 - **Exploring solutions to hard problems** — When you're stuck or want creative alternatives, describe the problem and constraints and let Junior think deeply.
 
 ### When to use `junior_fetch`
+
 - **Web search and research** — When you need to look up documentation, API references, changelogs, or any web content, delegate to `junior_fetch` instead of fetching yourself. Junior will fetch the page and extract the relevant information.
 
 ### When to use file tools (`junior_read`, `junior_write`, `junior_edit`, `junior_delete`)
+
 - **When delegating multi-step tasks to Junior** — Use `ask_junior` to analyze code, then apply Junior's suggested changes using `junior_edit` or `junior_write`. This lets Junior act as a full sub-agent: think → then apply.
 - **When Junior needs to read files you haven't loaded** — Instead of reading a file yourself and pasting it into an `ask_junior` prompt, use `junior_read` to grab the content, then pass it along. Useful when you don't know which files Junior will need upfront.
 - **When applying Junior's output to disk** — After `ask_junior` returns code suggestions or generated files, use `junior_write` to write them directly rather than copying content through your own Write tool.
 - **Do NOT use these for your own file operations** — You already have Read, Write, Edit tools. Junior's file tools are for workflows where Junior is involved in deciding what to read or write.
 
 ### How to delegate effectively
+
 - Provide full context in the prompt — include relevant code, file contents, error messages, and constraints. Junior has a 400K token context window, so don't be shy about including everything he needs.
 - Be specific about what you want back — "analyze this code for performance issues" is better than "look at this code."
 - Use Junior as a sub-agent, not a replacement — delegate the task, review the result, then act on it yourself.
