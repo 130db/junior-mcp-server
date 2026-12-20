@@ -5,7 +5,6 @@ import {
 	handleAuthLogout,
 	handleAuthStatus,
 } from "./cli/auth.js";
-import { startServer } from "./server.js";
 
 const args = process.argv.slice(2);
 
@@ -24,7 +23,9 @@ async function main(): Promise<void> {
 			break;
 		case "":
 			// No args — start MCP server (default behavior)
-			await startServer();
+			// Loaded here so a bad JUNIOR_TIMEOUT_MS (checked when the API module
+			// loads) neither blocks the auth commands nor skips the error handler below.
+			await (await import("./server.js")).startServer();
 			break;
 		default:
 			console.error(`Unknown command: ${command}`);
