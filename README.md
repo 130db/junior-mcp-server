@@ -67,6 +67,8 @@ junior auth status   # Show current authentication method
 cd junior-mcp-server
 pnpm install
 pnpm build
+pnpm test    # vitest
+pnpm lint    # Biome
 ```
 
 ### 2. Add to Claude Code

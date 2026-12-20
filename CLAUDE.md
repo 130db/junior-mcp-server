@@ -9,9 +9,11 @@ pnpm install          # Install dependencies
 pnpm build            # Compile TypeScript → dist/
 pnpm start            # Run the compiled MCP server (dist/index.js)
 pnpm dev              # Watch mode — rebuild on file changes
+pnpm test             # Run the vitest suite once
+pnpm lint             # Biome check (must report zero errors and warnings)
 ```
 
-No test or lint tooling is configured yet.
+Tests run with vitest, lint and formatting with Biome.
 
 ## What This Project Is
 
