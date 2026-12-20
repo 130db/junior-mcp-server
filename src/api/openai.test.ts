@@ -128,7 +128,7 @@ afterEach(() => {
 describe("config", () => {
 	it("defaults the model and reasoning effort", () => {
 		expect(openai.config).toEqual({
-			model: "gpt-5.2-codex",
+			model: "gpt-5.4",
 			reasoningEffort: "high",
 		});
 	});
@@ -161,7 +161,7 @@ describe("callJunior with OPENAI_API_KEY", () => {
 			Authorization: "Bearer sk-test",
 		});
 		expect(sent.body).toEqual({
-			model: "gpt-5.2-codex",
+			model: "gpt-5.4",
 			instructions: "You are a helpful assistant.",
 			input: [{ role: "user", content: "Do it" }],
 			reasoning: { effort: "low" },
@@ -221,7 +221,7 @@ describe("callJunior with OPENAI_API_KEY", () => {
 	it("throws on another error status without a cooldown", async () => {
 		fetchMock.mockResolvedValue(new Response("boom", { status: 500 }));
 		await expect(openai.callJunior("Do it", "medium")).rejects.toThrow(
-			"Junior got rejected (500): boom\nModel: gpt-5.2-codex | Reasoning: medium",
+			"Junior got rejected (500): boom\nModel: gpt-5.4 | Reasoning: medium",
 		);
 		expect(rateLimit.checkRateLimit()).toBeNull();
 	});

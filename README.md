@@ -2,7 +2,7 @@
 
 > "Hey Junior, go figure this out..."
 
-**Junior** is an MCP server that gives Claude Code a sidekick — an OpenAI-powered intern (GPT-5.2-Codex) with extended thinking enabled. Delegate tasks, get second opinions, and let Junior do the heavy lifting while Claude stays in charge.
+**Junior** is an MCP server that gives Claude Code a sidekick — an OpenAI-powered intern (GPT-5.4) with extended thinking enabled. Delegate tasks, get second opinions, and let Junior do the heavy lifting while Claude stays in charge.
 
 ## Why?
 
@@ -65,16 +65,16 @@ One change only loosens a rule: names that start with two dots, such as `..notes
 
 ## Tools
 
-| Tool                | What it does                             | Reasoning                       |
-| ------------------- | ---------------------------------------- | ------------------------------- |
-| `ask_junior`        | General-purpose — ask Junior anything    | Configurable (default: high)    |
-| `junior_review`     | Code review with deep analysis           | Always high                     |
-| `junior_brainstorm` | Creative brainstorming mode              | Always xhigh (maximum thinking) |
-| `junior_fetch`      | Fetch a web page and analyze its content | Always medium                   |
-| `junior_read`       | Read a file from working directory       | N/A                             |
-| `junior_write`      | Create or overwrite a file               | N/A                             |
-| `junior_edit`       | Edit a file (search & replace)           | N/A                             |
-| `junior_delete`     | Delete a file                            | N/A                             |
+| Tool                | What it does                                           | Reasoning                       |
+| ------------------- | ------------------------------------------------------ | ------------------------------- |
+| `ask_junior`        | General-purpose — ask Junior anything                  | Configurable (default: high)    |
+| `junior_review`     | Code review with deep analysis                         | Always high                     |
+| `junior_brainstorm` | Creative brainstorming mode                            | Always xhigh (maximum thinking) |
+| `junior_fetch`      | Fetch a web page, strip noise, and analyze the content | Always medium                   |
+| `junior_read`       | Read a file from working directory                     | N/A                             |
+| `junior_write`      | Create or overwrite a file                             | N/A                             |
+| `junior_edit`       | Edit a file (search & replace)                         | N/A                             |
+| `junior_delete`     | Delete a file                                          | N/A                             |
 
 ## Authentication
 
@@ -159,6 +159,10 @@ Inside Claude Code:
 ```
 You should see `junior` connected.
 
+### 4. (Optional) Auto-approve Junior tools
+
+By default Claude Code will ask for permission each time it calls a Junior tool. To pre-approve them, create `.claude/settings.local.json` in your project root. See [`docs/claude-settings-example.json`](docs/claude-settings-example.json) for a starting point — copy and adjust to your preference. This file is per-user and should not be committed.
+
 ## Usage
 
 Just talk to Claude Code naturally:
@@ -182,11 +186,12 @@ All paths are relative to the working directory. Path traversal (`../`) and syml
 
 ## Environment Variables
 
-| Variable           | Default         | Description                                                |
-| ------------------ | --------------- | ---------------------------------------------------------- |
-| `OPENAI_API_KEY`   | (optional)      | OpenAI API key. If not set, uses OAuth tokens              |
-| `JUNIOR_MODEL`     | `gpt-5.2-codex` | Which OpenAI model Junior uses                             |
-| `JUNIOR_REASONING` | `high`          | Default reasoning effort: `low`, `medium`, `high`, `xhigh` |
+| Variable            | Default    | Description                                                |
+| ------------------- | ---------- | ---------------------------------------------------------- |
+| `OPENAI_API_KEY`    | (optional) | OpenAI API key. If not set, uses OAuth tokens              |
+| `JUNIOR_MODEL`      | `gpt-5.4`  | Which OpenAI model Junior uses                             |
+| `JUNIOR_REASONING`  | `high`     | Default reasoning effort: `low`, `medium`, `high`, `xhigh` |
+| `JUNIOR_TIMEOUT_MS` | `30000`    | Timeout in ms for OpenAI API calls                         |
 
 Bun also loads `.env` files (such as `.env` and `.env.local`) from the server's working directory, the same directory the file tools are sandboxed to. An `OPENAI_API_KEY` in one of them switches Junior from OAuth to the API key. To turn this off, add `--no-env-file` after `bun` in the `claude mcp add` command.
 
@@ -194,16 +199,26 @@ Bun also loads `.env` files (such as `.env` and `.env.local`) from the server's 
 
 ```bash
 claude mcp add \
-  --env OPENAI_API_KEY=sk-your-key JUNIOR_MODEL=gpt-5.2 JUNIOR_REASONING=medium \
+  --env OPENAI_API_KEY=sk-your-key JUNIOR_MODEL=gpt-5.4-mini JUNIOR_REASONING=medium \
   --transport stdio junior-fast \
   -- bun /absolute/path/to/junior-mcp-server/src/index.ts
 ```
 
 Now you have both `junior` (heavy thinker) and `junior-fast` (quick answers).
 
-## Rate Limiting
+## Rate Limiting & Retries
 
 If OpenAI returns a 429 (rate limited) response, Junior records the cooldown period from the `Retry-After` header (defaults to 60 seconds if absent). During cooldown, the four tools that call OpenAI (`ask_junior`, `junior_review`, `junior_brainstorm`, `junior_fetch`) fail with a message showing the remaining wait time instead of calling the API. The file tools are not affected. The cooldown resets when the server restarts.
+
+Transient **502 / 503 / 504** responses are automatically retried up to twice with a short backoff (1 s, then 2 s) before surfacing the error.
+
+## Model History
+
+| Date           | Change                                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| April 14, 2026 | `gpt-5.2-codex` removed for ChatGPT OAuth (sign-in) users. Default updated to `gpt-5.4`. API-key users are unaffected. |
+
+> **Note:** `gpt-5.2-codex` was available from April 7, 2026 only for API-key workflows. OAuth users must use `gpt-5.4`, `gpt-5.3-codex`, or `gpt-5.4-mini`. See [Codex models](https://developers.openai.com/codex/models) for the current list.
 
 ## License
 

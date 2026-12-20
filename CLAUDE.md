@@ -17,7 +17,7 @@ Tests run with vitest, lint and formatting with Biome.
 
 ## What This Project Is
 
-Junior is an MCP (Model Context Protocol) server that acts as a sidecar to Claude Code — delegating tasks to OpenAI's GPT-5.2-Codex with extended thinking. It exposes tools over stdio:
+Junior is an MCP (Model Context Protocol) server that acts as a sidecar to Claude Code — delegating tasks to OpenAI's GPT-5.4 with extended thinking. It exposes tools over stdio:
 
 | Tool                | Purpose                                             | Reasoning Effort             |
 | ------------------- | --------------------------------------------------- | ---------------------------- |
@@ -77,11 +77,12 @@ All file tools (`junior_read`, `junior_write`, `junior_edit`, `junior_delete`) a
 
 ## Environment Variables
 
-| Variable           | Required | Default         | Description                                                            |
-| ------------------ | -------- | --------------- | ---------------------------------------------------------------------- |
-| `OPENAI_API_KEY`   | No       | —               | OpenAI API key. If not set, uses OAuth tokens from `junior auth login` |
-| `JUNIOR_MODEL`     | No       | `gpt-5.2-codex` | Model to use                                                           |
-| `JUNIOR_REASONING` | No       | `high`          | Default reasoning effort (`low`/`medium`/`high`/`xhigh`)               |
+| Variable            | Required | Default   | Description                                                            |
+| ------------------- | -------- | --------- | ---------------------------------------------------------------------- |
+| `OPENAI_API_KEY`    | No       | —         | OpenAI API key. If not set, uses OAuth tokens from `junior auth login` |
+| `JUNIOR_MODEL`      | No       | `gpt-5.4` | Model to use                                                           |
+| `JUNIOR_REASONING`  | No       | `high`    | Default reasoning effort (`low`/`medium`/`high`/`xhigh`)               |
+| `JUNIOR_TIMEOUT_MS` | No       | `30000`   | Timeout in ms for OpenAI API calls                                     |
 
 ## Claude Code Integration
 

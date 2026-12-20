@@ -1,0 +1,10 @@
+{
+	"permissions": {
+		"allow": [
+			"mcp__junior__ask_junior",
+			"mcp__junior__junior_review",
+			"mcp__junior__junior_brainstorm",
+			"mcp__junior__junior_fetch"
+		]
+	}
+}
