@@ -108,7 +108,7 @@ Regex: `^(feat|fix|perf|test|docs|refactor|build|ci|chore|revert)(\([a-zA-Z0-9 ]
 - Example: `feat(api): Add category filter`
 - Do NOT append `Co-Authored-By` or any other trailers to commit messages.
 - PRs should include: summary, linked issues, steps to test, notes on migrations, config changes.
-- CI readiness: ensure `pytest` and `ruff check .` pass locally before requesting review.
+- CI readiness: ensure `pnpm test` and `pnpm lint` pass locally before requesting review.
 
 ## Rules
 
