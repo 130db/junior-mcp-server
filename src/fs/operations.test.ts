@@ -146,6 +146,13 @@ describe("fsEdit", () => {
 		);
 	});
 
+	it("inserts replacement text literally, dollar signs included", async () => {
+		await ops.fsEdit("code.ts", "a = 1", "a = `$& $$ $' $1`");
+		expect(readFileSync(join(root, "code.ts"), "utf-8")).toBe(
+			"const a = `$& $$ $' $1`;\nconst b = 2;\n",
+		);
+	});
+
 	it("reports a missing file", async () => {
 		await expect(ops.fsEdit("missing.ts", "a", "b")).rejects.toThrow(
 			"File not found: missing.ts",

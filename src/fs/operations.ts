@@ -55,7 +55,8 @@ export async function fsEdit(
 		);
 	}
 
-	const updated = content.replace(oldText, newText);
+	// A replacer function keeps $& and $$ in newText literal.
+	const updated = content.replace(oldText, () => newText);
 	const safePath = await validatePath(filePath);
 	await writeFile(safePath, updated, "utf-8");
 	return updated;
