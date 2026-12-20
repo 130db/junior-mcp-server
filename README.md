@@ -186,12 +186,12 @@ All paths are relative to the working directory. Path traversal (`../`) and syml
 
 ## Environment Variables
 
-| Variable            | Default    | Description                                                |
-| ------------------- | ---------- | ---------------------------------------------------------- |
-| `OPENAI_API_KEY`    | (optional) | OpenAI API key. If not set, uses OAuth tokens              |
-| `JUNIOR_MODEL`      | `gpt-5.4`  | Which OpenAI model Junior uses                             |
-| `JUNIOR_REASONING`  | `high`     | Default reasoning effort: `low`, `medium`, `high`, `xhigh` |
-| `JUNIOR_TIMEOUT_MS` | `30000`    | Timeout in ms for OpenAI API calls                         |
+| Variable            | Default    | Description                                                                         |
+| ------------------- | ---------- | ----------------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`    | (optional) | OpenAI API key. If not set, uses OAuth tokens                                       |
+| `JUNIOR_MODEL`      | `gpt-5.4`  | Which OpenAI model Junior uses                                                      |
+| `JUNIOR_REASONING`  | `high`     | Default reasoning effort: `low`, `medium`, `high`, `xhigh`                          |
+| `JUNIOR_TIMEOUT_MS` | `600000`   | Timeout in ms for each OpenAI API call (10 minutes). Must be a whole number above 0 |
 
 Bun also loads `.env` files (such as `.env` and `.env.local`) from the server's working directory, the same directory the file tools are sandboxed to. An `OPENAI_API_KEY` in one of them switches Junior from OAuth to the API key. To turn this off, add `--no-env-file` after `bun` in the `claude mcp add` command.
 
@@ -210,7 +210,7 @@ Now you have both `junior` (heavy thinker) and `junior-fast` (quick answers).
 
 If OpenAI returns a 429 (rate limited) response, Junior records the cooldown period from the `Retry-After` header (defaults to 60 seconds if absent). During cooldown, the four tools that call OpenAI (`ask_junior`, `junior_review`, `junior_brainstorm`, `junior_fetch`) fail with a message showing the remaining wait time instead of calling the API. The file tools are not affected. The cooldown resets when the server restarts.
 
-Transient **502 / 503 / 504** responses are automatically retried up to twice with a short backoff (1 s, then 2 s) before surfacing the error.
+Transient **502 / 503 / 504** responses are automatically retried up to twice with a short backoff (1 s, then 2 s) before surfacing the error. A request that hits `JUNIOR_TIMEOUT_MS`, or fails before any response arrives (for example, connection refused), is reported at once and not retried.
 
 ## Model History
 

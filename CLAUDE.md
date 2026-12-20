@@ -77,12 +77,12 @@ All file tools (`junior_read`, `junior_write`, `junior_edit`, `junior_delete`) a
 
 ## Environment Variables
 
-| Variable            | Required | Default   | Description                                                            |
-| ------------------- | -------- | --------- | ---------------------------------------------------------------------- |
-| `OPENAI_API_KEY`    | No       | —         | OpenAI API key. If not set, uses OAuth tokens from `junior auth login` |
-| `JUNIOR_MODEL`      | No       | `gpt-5.4` | Model to use                                                           |
-| `JUNIOR_REASONING`  | No       | `high`    | Default reasoning effort (`low`/`medium`/`high`/`xhigh`)               |
-| `JUNIOR_TIMEOUT_MS` | No       | `30000`   | Timeout in ms for OpenAI API calls                                     |
+| Variable            | Required | Default   | Description                                                                         |
+| ------------------- | -------- | --------- | ----------------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`    | No       | —         | OpenAI API key. If not set, uses OAuth tokens from `junior auth login`              |
+| `JUNIOR_MODEL`      | No       | `gpt-5.4` | Model to use                                                                        |
+| `JUNIOR_REASONING`  | No       | `high`    | Default reasoning effort (`low`/`medium`/`high`/`xhigh`)                            |
+| `JUNIOR_TIMEOUT_MS` | No       | `600000`  | Timeout in ms for each OpenAI API call (10 minutes). Must be a whole number above 0 |
 
 ## Claude Code Integration
 

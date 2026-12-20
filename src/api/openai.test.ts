@@ -113,6 +113,7 @@ beforeEach(async () => {
 	vi.stubEnv("OPENAI_API_KEY", "");
 	vi.stubEnv("JUNIOR_MODEL", undefined);
 	vi.stubEnv("JUNIOR_REASONING", undefined);
+	vi.stubEnv("JUNIOR_TIMEOUT_MS", undefined);
 	fetchMock = vi.fn<typeof fetch>();
 	vi.stubGlobal("fetch", fetchMock);
 	await load();
@@ -293,6 +294,101 @@ describe("callJunior retries", () => {
 
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 		expect(rateLimit.checkRateLimit()).toContain("Try again in ~30s");
+	});
+});
+
+describe("request timeout", () => {
+	const timeoutError = () =>
+		new DOMException("The operation timed out.", "TimeoutError");
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.stubEnv("OPENAI_API_KEY", "sk-test");
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("gives each request 10 minutes by default", async () => {
+		const timeout = vi.spyOn(AbortSignal, "timeout");
+		fetchMock.mockResolvedValue(json(completed));
+		await openai.callJunior("Do it", "high");
+		expect(timeout).toHaveBeenCalledWith(600_000);
+		expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+	});
+
+	it("reads JUNIOR_TIMEOUT_MS", async () => {
+		vi.stubEnv("JUNIOR_TIMEOUT_MS", "1234");
+		await load();
+		const timeout = vi.spyOn(AbortSignal, "timeout");
+		fetchMock.mockResolvedValue(json(completed));
+		await openai.callJunior("Do it", "high");
+		expect(timeout).toHaveBeenCalledWith(1234);
+	});
+
+	it.each(["", "   "])(
+		"treats an empty JUNIOR_TIMEOUT_MS (%j) as unset",
+		async (value) => {
+			vi.stubEnv("JUNIOR_TIMEOUT_MS", value);
+			await load();
+			const timeout = vi.spyOn(AbortSignal, "timeout");
+			fetchMock.mockResolvedValue(json(completed));
+			await openai.callJunior("Do it", "high");
+			expect(timeout).toHaveBeenCalledWith(600_000);
+		},
+	);
+
+	it.each(["abc", "0", "-5", "1.5", "Infinity", "10s"])(
+		"refuses to start with JUNIOR_TIMEOUT_MS=%s",
+		async (value) => {
+			vi.stubEnv("JUNIOR_TIMEOUT_MS", value);
+			await expect(load()).rejects.toThrow(
+				`JUNIOR_TIMEOUT_MS must be a whole number of milliseconds above 0, got "${value}"`,
+			);
+		},
+	);
+
+	it("does not retry a request that timed out and names the setting", async () => {
+		fetchMock.mockRejectedValue(timeoutError());
+
+		const result = openai.callJunior("Do it", "high");
+		const rejected = expect(result).rejects.toThrow(
+			"Junior timed out after 600 s. Set JUNIOR_TIMEOUT_MS (now 600000 ms) to wait longer.",
+		);
+		await vi.runAllTimersAsync();
+		await rejected;
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it("reports a timeout while the answer is still streaming in", async () => {
+		const response = json(completed);
+		vi.spyOn(response, "json").mockRejectedValue(timeoutError());
+		fetchMock.mockResolvedValue(response);
+
+		const result = openai.callJunior("Do it", "high");
+		const rejected = expect(result).rejects.toThrow(
+			/Junior timed out after 600 s\. Set JUNIOR_TIMEOUT_MS/,
+		);
+		await vi.runAllTimersAsync();
+		await rejected;
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it("reports a network error without retrying", async () => {
+		fetchMock.mockRejectedValue(
+			new TypeError(
+				"Unable to connect. Is the computer able to access the url?",
+			),
+		);
+
+		const result = openai.callJunior("Do it", "high");
+		const rejected = expect(result).rejects.toThrow(
+			"Unable to connect. Is the computer able to access the url?",
+		);
+		await vi.runAllTimersAsync();
+		await rejected;
+		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 });
 
