@@ -97,6 +97,22 @@ describe("fsWrite", () => {
 		);
 		expect(existsSync(join(outside, "new.txt"))).toBe(false);
 	});
+
+	it("refuses a new file through a directory symlink that points outside", async () => {
+		symlinkSync(outside, join(root, "out"));
+		await expect(ops.fsWrite("out/new.txt", "x")).rejects.toThrow(
+			/outside the working directory/,
+		);
+		expect(existsSync(join(outside, "new.txt"))).toBe(false);
+	});
+
+	it("refuses a dangling symlink that points outside", async () => {
+		symlinkSync(join(outside, "created.txt"), join(root, "dangling.txt"));
+		await expect(ops.fsWrite("dangling.txt", "x")).rejects.toThrow(
+			/outside the working directory/,
+		);
+		expect(existsSync(join(outside, "created.txt"))).toBe(false);
+	});
 });
 
 describe("fsEdit", () => {

@@ -82,6 +82,13 @@ describe("validatePath inside the sandbox", () => {
 		);
 	});
 
+	it("allows a dangling symlink whose target is inside", async () => {
+		symlinkSync(join(root, "later.txt"), join(root, "pending.txt"));
+		await expect(sandbox.validatePath("pending.txt")).resolves.toBe(
+			join(root, "pending.txt"),
+		);
+	});
+
 	it("allows a file that does not exist yet", async () => {
 		await expect(sandbox.validatePath("new.txt")).resolves.toBe(
 			join(root, "new.txt"),
@@ -139,6 +146,27 @@ describe("validatePath rejects escapes", () => {
 		symlinkSync(outside, join(root, "out"));
 		await expect(sandbox.validatePath("out/secret.txt")).rejects.toThrow(
 			/resolves via symlink outside/,
+		);
+	});
+
+	it("rejects a new file inside a directory symlink that points outside", async () => {
+		symlinkSync(outside, join(root, "out"));
+		await expect(sandbox.validatePath("out/new.txt")).rejects.toThrow(
+			/outside the working directory/,
+		);
+	});
+
+	it("rejects a new file deeper under a directory symlink that points outside", async () => {
+		symlinkSync(outside, join(root, "out"));
+		await expect(sandbox.validatePath("out/a/b/new.txt")).rejects.toThrow(
+			/outside the working directory/,
+		);
+	});
+
+	it("rejects a dangling symlink whose target is outside", async () => {
+		symlinkSync(join(outside, "missing.txt"), join(root, "dangling.txt"));
+		await expect(sandbox.validatePath("dangling.txt")).rejects.toThrow(
+			/outside the working directory/,
 		);
 	});
 });
