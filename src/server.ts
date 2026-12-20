@@ -6,7 +6,7 @@ import { callJunior, config, formatResponse } from "./api/openai.js";
 import { fsDelete, fsEdit, fsRead, fsWrite } from "./fs/operations.js";
 import { getSandboxRoot } from "./fs/sandbox.js";
 
-// src/ and dist/ both sit next to package.json, so every bump shows up here.
+// Bun runs src/ directly and package.json sits one level up, so every bump shows up here.
 const { version } = JSON.parse(
 	readFileSync(new URL("../package.json", import.meta.url), "utf-8"),
 ) as { version: string };

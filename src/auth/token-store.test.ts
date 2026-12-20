@@ -12,6 +12,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// Bun reads HOME once at startup, Node on every homedir() call. The token path
+// comes from homedir(), so it follows the stubbed HOME on both runtimes.
+vi.mock("node:os", async (importOriginal) => {
+	const os = await importOriginal<typeof import("node:os")>();
+	const homedir = () => process.env.HOME ?? os.homedir();
+	return { ...os, default: { ...os, homedir }, homedir };
+});
+
 type TokenStore = typeof import("./token-store.js");
 
 let home: string;

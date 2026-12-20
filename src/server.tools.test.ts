@@ -23,6 +23,14 @@ import {
 	vi,
 } from "vitest";
 
+// Bun reads HOME once at startup, Node on every homedir() call. The token path
+// comes from homedir(), so it follows the stubbed HOME on both runtimes.
+vi.mock("node:os", async (importOriginal) => {
+	const os = await importOriginal<typeof import("node:os")>();
+	const homedir = () => process.env.HOME ?? os.homedir();
+	return { ...os, default: { ...os, homedir }, homedir };
+});
+
 const originalCwd = process.cwd();
 let base: string;
 let root: string;
@@ -54,7 +62,9 @@ beforeEach(async () => {
 	vi.stubEnv("OPENAI_API_KEY", "sk-test");
 	vi.stubEnv("JUNIOR_MODEL", undefined);
 	vi.stubEnv("JUNIOR_REASONING", undefined);
-	fetchMock = vi.fn<typeof fetch>(async () => Response.json(apiReply));
+	fetchMock = vi
+		.fn<typeof fetch>()
+		.mockImplementation(async () => Response.json(apiReply));
 	vi.stubGlobal("fetch", fetchMock);
 
 	vi.resetModules();
