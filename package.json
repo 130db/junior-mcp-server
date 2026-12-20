@@ -1,6 +1,6 @@
 {
   "name": "junior-mcp-server",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "🧑‍💻 'Junior' — your OpenAI-powered intern inside Claude Code. Delegates tasks to GPT-5.2-Codex with thinking enabled.",
   "bin": {
     "junior": "src/index.ts",
