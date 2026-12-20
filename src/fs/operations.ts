@@ -1,6 +1,13 @@
-import { mkdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
+import {
+	lstat,
+	mkdir,
+	readFile,
+	stat,
+	unlink,
+	writeFile,
+} from "node:fs/promises";
 import { dirname } from "node:path";
-import { validatePath } from "./sandbox.js";
+import { resolveEntryPath, validatePath } from "./sandbox.js";
 
 // --- Read ---
 
@@ -65,13 +72,16 @@ export async function fsEdit(
 // --- Delete ---
 
 export async function fsDelete(filePath: string): Promise<void> {
-	const safePath = await validatePath(filePath);
+	// The same sandbox rules as every other tool decide what may be touched...
+	await validatePath(filePath);
 	try {
-		const info = await stat(safePath);
+		// ...but like rm, delete the entry itself: a symlink goes, its target stays.
+		const entryPath = await resolveEntryPath(filePath);
+		const info = await lstat(entryPath);
 		if (info.isDirectory()) {
 			throw new Error(`Path is a directory, not a file: ${filePath}`);
 		}
-		await unlink(safePath);
+		await unlink(entryPath);
 	} catch (err: unknown) {
 		const code = (err as NodeJS.ErrnoException).code;
 		if (code === "ENOENT") {

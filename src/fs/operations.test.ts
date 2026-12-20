@@ -1,5 +1,6 @@
 import {
 	existsSync,
+	lstatSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -188,6 +189,13 @@ describe("fsDelete", () => {
 		expect(existsSync(join(root, "dir"))).toBe(true);
 	});
 
+	it("refuses the sandbox root itself", async () => {
+		await expect(ops.fsDelete(".")).rejects.toThrow(
+			"Path is a directory, not a file: .",
+		);
+		expect(existsSync(root)).toBe(true);
+	});
+
 	it("refuses a path outside the sandbox and keeps the file", async () => {
 		await expect(ops.fsDelete("../outside/secret.txt")).rejects.toThrow(
 			/escapes the working directory/,
@@ -195,7 +203,59 @@ describe("fsDelete", () => {
 		expect(existsSync(join(outside, "secret.txt"))).toBe(true);
 	});
 
-	it.todo(
-		"deletes a symlink itself, not its target (today it deletes the target: validatePath returns the real path)",
-	);
+	describe("on a symlink, like rm", () => {
+		/** existsSync follows links, so a broken link would read as missing. */
+		function linkExists(path: string): boolean {
+			try {
+				return lstatSync(path).isSymbolicLink();
+			} catch {
+				return false;
+			}
+		}
+
+		it("removes a link to a file and keeps the target", async () => {
+			writeFileSync(join(root, "target.txt"), "keep me");
+			symlinkSync(join(root, "target.txt"), join(root, "link.txt"));
+			await ops.fsDelete("link.txt");
+			expect(linkExists(join(root, "link.txt"))).toBe(false);
+			expect(readFileSync(join(root, "target.txt"), "utf-8")).toBe("keep me");
+		});
+
+		it("removes a link to a directory and keeps the directory", async () => {
+			mkdirSync(join(root, "dir"));
+			writeFileSync(join(root, "dir", "inner.txt"), "inner");
+			symlinkSync(join(root, "dir"), join(root, "dirlink"));
+			await ops.fsDelete("dirlink");
+			expect(linkExists(join(root, "dirlink"))).toBe(false);
+			expect(readFileSync(join(root, "dir", "inner.txt"), "utf-8")).toBe(
+				"inner",
+			);
+		});
+
+		it("removes a broken link", async () => {
+			symlinkSync(join(root, "gone.txt"), join(root, "broken.txt"));
+			await ops.fsDelete("broken.txt");
+			expect(linkExists(join(root, "broken.txt"))).toBe(false);
+		});
+
+		it("still refuses a link that points outside and keeps both", async () => {
+			symlinkSync(join(outside, "secret.txt"), join(root, "out.txt"));
+			await expect(ops.fsDelete("out.txt")).rejects.toThrow(
+				/resolves via symlink outside/,
+			);
+			expect(linkExists(join(root, "out.txt"))).toBe(true);
+			expect(existsSync(join(outside, "secret.txt"))).toBe(true);
+		});
+
+		it("refuses a link that lives outside, even when it points inside", async () => {
+			writeFileSync(join(root, "target.txt"), "keep me");
+			symlinkSync(outside, join(root, "out"));
+			symlinkSync(join(root, "target.txt"), join(outside, "back.txt"));
+			await expect(ops.fsDelete("out/back.txt")).rejects.toThrow(
+				/outside the working directory/,
+			);
+			expect(linkExists(join(outside, "back.txt"))).toBe(true);
+			expect(existsSync(join(root, "target.txt"))).toBe(true);
+		});
+	});
 });

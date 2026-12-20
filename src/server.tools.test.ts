@@ -1,5 +1,6 @@
 import {
 	existsSync,
+	lstatSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -365,6 +366,17 @@ describe("file tools through the sandbox", () => {
 		expect(result.text).toMatch(/escapes the working directory/);
 		expect(readFileSync(join(outside, "secret.txt"), "utf-8")).toBe("secret");
 		expect(existsSync(join(outside, "new.txt"))).toBe(false);
+	});
+
+	it("junior_delete removes a symlink and keeps its target", async () => {
+		writeFileSync(join(root, "target.txt"), "keep me");
+		symlinkSync(join(root, "target.txt"), join(root, "link.txt"));
+		expect(await call("junior_delete", { path: "link.txt" })).toEqual({
+			isError: false,
+			text: "✅ Deleted: link.txt",
+		});
+		expect(() => lstatSync(join(root, "link.txt"))).toThrow(/ENOENT/);
+		expect(readFileSync(join(root, "target.txt"), "utf-8")).toBe("keep me");
 	});
 
 	it("junior_write refuses a new file through a symlink that points outside", async () => {

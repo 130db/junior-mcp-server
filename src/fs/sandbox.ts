@@ -1,5 +1,13 @@
 import { lstat, readlink, realpath } from "node:fs/promises";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import {
+	basename,
+	dirname,
+	isAbsolute,
+	join,
+	relative,
+	resolve,
+	sep,
+} from "node:path";
 
 const sandboxRoot = process.cwd();
 
@@ -98,4 +106,23 @@ export async function validatePath(inputPath: string): Promise<string> {
 		);
 	}
 	return realPath;
+}
+
+/**
+ * The path of the directory entry itself, for removing it the way rm does: the
+ * parent directory is resolved, the last component is not, so a symlink names
+ * the link and never its target. The entry must live inside the sandbox: its
+ * parent's real path is checked. Callers still run validatePath first, which
+ * keeps the rules for where the entry points.
+ */
+export async function resolveEntryPath(inputPath: string): Promise<string> {
+	const absolutePath = resolve(sandboxRoot, inputPath);
+	if (absolutePath === sandboxRoot) return sandboxRoot;
+	const parentReal = await realpath(dirname(absolutePath));
+	if (!isInsideSandbox(parentReal)) {
+		throw new Error(
+			`Path "${inputPath}" is in a directory outside the working directory.`,
+		);
+	}
+	return join(parentReal, basename(absolutePath));
 }
