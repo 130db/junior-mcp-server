@@ -1,5 +1,5 @@
 import { lstat, readlink, realpath } from "node:fs/promises";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
 const sandboxRoot = process.cwd();
 
@@ -12,7 +12,7 @@ export function getSandboxRoot(): string {
 
 function isInsideSandbox(path: string): boolean {
 	const rel = relative(sandboxRoot, path);
-	return !rel.startsWith("..") && !isAbsolute(rel);
+	return rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
 function isNotFound(err: unknown): boolean {

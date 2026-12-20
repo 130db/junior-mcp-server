@@ -74,6 +74,13 @@ describe("validatePath inside the sandbox", () => {
 		);
 	});
 
+	it("allows a file whose name starts with two dots", async () => {
+		writeFileSync(join(root, "..notes"), "n");
+		await expect(sandbox.validatePath("..notes")).resolves.toBe(
+			join(root, "..notes"),
+		);
+	});
+
 	it("allows a symlink inside the root that points inside", async () => {
 		writeFileSync(join(root, "target.txt"), "t");
 		symlinkSync(join(root, "target.txt"), join(root, "link.txt"));
