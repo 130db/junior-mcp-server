@@ -37,7 +37,7 @@ Modular structure, run directly from `src/` by Bun:
 ```
 src/
   index.ts                  # CLI dispatcher: no args → MCP server, auth subcommands → CLI
-  server.ts                 # MCP server + 3 tool registrations, exports startServer()
+  server.ts                 # MCP server + 8 tool registrations, exports startServer()
   auth/
     constants.ts            # OAuth endpoints, client ID, scopes, API URLs, token paths
     jwt.ts                  # JWT decode (zero deps, uses Buffer)
@@ -88,17 +88,18 @@ All file tools (`junior_read`, `junior_write`, `junior_edit`, `junior_delete`) a
 With API key:
 
 ```bash
-claude mcp add junior \
-  --env OPENAI_API_KEY=sk-your-key \
+claude mcp add --env OPENAI_API_KEY=sk-your-key --transport stdio junior \
   -- bun /absolute/path/to/src/index.ts
 ```
 
 With OAuth (after `junior auth login`):
 
 ```bash
-claude mcp add junior \
+claude mcp add --transport stdio junior \
   -- bun /absolute/path/to/src/index.ts
 ```
+
+Bun loads a `.env` file from the server's working directory (the sandbox root). Add `--no-env-file` after `bun` to turn that off.
 
 ### Git Commit & Pull Request Guidelines
 
