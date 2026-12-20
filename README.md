@@ -8,6 +8,61 @@
 
 Because two brains are better than one. Claude is your lead dev. Junior is the eager intern who thinks really hard before answering.
 
+## Breaking changes in 2.0.0
+
+2.0.0 moves Junior from Node to Bun and tightens the file tools. If you registered Junior with 1.x, redo the registration.
+
+### Runtime
+
+- Junior needs [Bun](https://bun.sh) 1.3.13 or later. Node, pnpm and the `tsc` build are gone.
+- There is no `dist/` build any more. Bun runs `src/index.ts` directly.
+- `dist/` is no longer gitignored, and `git pull` does not delete an old one. An old `node /path/to/dist/index.js` registration can then keep running the stale 1.x build, sandbox hole included. In a fresh clone it fails.
+- Install with `bun install`. A preinstall guard rejects other package managers.
+- A `junior` command linked globally under 1.x still points at `dist/index.js`. Remove it and run `bun link`.
+- Bun loads a `.env` file from the server's working directory; Node did not. See [Environment Variables](#environment-variables).
+
+Stored OAuth tokens in `~/.junior/auth.json` keep working. You do not need to log in again.
+
+### Migrate from 1.x
+
+1. Install Bun 1.3.13 or later from [bun.sh](https://bun.sh).
+2. In the repo, delete the old build and install:
+
+   ```bash
+   rm -rf dist
+   bun install
+   ```
+
+3. Remove the old registration, at the scope you added it with (local is the default):
+
+   ```bash
+   claude mcp remove junior --scope local   # or --scope user
+   ```
+
+4. Add it again with Bun, as in [Setup](#2-add-to-claude-code):
+
+   ```bash
+   claude mcp add --transport stdio junior \
+     -- bun /absolute/path/to/junior-mcp-server/src/index.ts
+   ```
+
+5. Run `/mcp` in Claude Code and check that `junior` is connected.
+
+### File tools
+
+These changes can make a call that worked in 1.x fail or act differently:
+
+| Call                                                                                     | 1.x                                    | 2.0.0              |
+| ---------------------------------------------------------------------------------------- | -------------------------------------- | ------------------ |
+| `junior_write` through a symlinked directory or dangling symlink that points outside cwd | Wrote the file outside cwd             | Refused (security) |
+| `junior_delete` on a symlink to a file                                                   | Deleted the target, kept the link      | Deletes the link   |
+| `junior_delete` on a symlink to a directory                                              | Refused as a directory                 | Deletes the link   |
+| `junior_delete` on a broken symlink                                                      | `File not found`                       | Deletes the link   |
+| `junior_delete` on a link in a directory that resolves outside cwd, pointing back inside | Deleted the target inside cwd          | Refused            |
+| `junior_edit` with `$&` or `$$` in `new_text`                                            | `$&` became the match, `$$` became `$` | Inserted literally |
+
+One change only loosens a rule: names that start with two dots, such as `..notes`, are now allowed.
+
 ## Tools
 
 | Tool                | What it does                             | Reasoning                       |
@@ -59,33 +114,41 @@ junior auth logout   # Clear stored OAuth tokens
 junior auth status   # Show current authentication method
 ```
 
+The `junior` command exists after `bun link` (see [Setup](#setup)). Without it, use `bun src/index.ts auth login` from the repo.
+
 ## Setup
 
 ### 1. Install it
 
+Junior runs on [Bun](https://bun.sh) 1.3.13 or later. There is no build step: Bun runs `src/index.ts` directly.
+
 ```bash
 cd junior-mcp-server
 bun install
+bun link        # optional: adds the `junior` command to Bun's global bin (~/.bun/bin)
 bun run test    # vitest, on the Bun runtime
 bun run lint    # Biome
 ```
+
+Without `bun link`, run the CLI through Bun from the repo: `bun src/index.ts auth login`.
 
 ### 2. Add to Claude Code
 
 With API key:
 
 ```bash
-claude mcp add junior \
-  --env OPENAI_API_KEY=sk-your-key \
+claude mcp add --env OPENAI_API_KEY=sk-your-key --transport stdio junior \
   -- bun /absolute/path/to/junior-mcp-server/src/index.ts
 ```
 
 With OAuth (after running `junior auth login`):
 
 ```bash
-claude mcp add junior \
+claude mcp add --transport stdio junior \
   -- bun /absolute/path/to/junior-mcp-server/src/index.ts
 ```
+
+Both commands register Junior at Claude Code's default scope (local, this project only). Add `--scope user` to use it in every project.
 
 ### 3. Verify
 
@@ -110,12 +173,12 @@ Just talk to Claude Code naturally:
 
 Junior has file system tools sandboxed to the current working directory:
 
-- **`junior_read`** — Read file contents
-- **`junior_write`** — Create or overwrite files (auto-creates directories)
-- **`junior_edit`** — Search-and-replace edit (old text must match exactly once)
-- **`junior_delete`** — Delete a file
+- **`junior_read`** - Read file contents
+- **`junior_write`** - Create or overwrite files (auto-creates directories)
+- **`junior_edit`** - Search-and-replace edit (old text must match exactly once; new text is inserted literally)
+- **`junior_delete`** - Delete a file. On a symlink it removes the link and keeps the target. Directories are refused.
 
-All paths are relative to the working directory. Path traversal (`../`) and symlinks escaping the sandbox are rejected.
+All paths are relative to the working directory. Path traversal (`../`) and symlinks escaping the sandbox are rejected, including a new file written through a symlinked directory or a dangling symlink that points outside. Names that only start with two dots, such as `..notes`, are allowed.
 
 ## Environment Variables
 
@@ -125,14 +188,15 @@ All paths are relative to the working directory. Path traversal (`../`) and syml
 | `JUNIOR_MODEL`     | `gpt-5.2-codex` | Which OpenAI model Junior uses                             |
 | `JUNIOR_REASONING` | `high`          | Default reasoning effort: `low`, `medium`, `high`, `xhigh` |
 
+Bun also loads a `.env` file from the server's working directory, the same directory the file tools are sandboxed to. An `OPENAI_API_KEY` in that file switches Junior from OAuth to the API key. To turn this off, add `--no-env-file` after `bun` in the `claude mcp add` command.
+
 ## Example: Switch to a cheaper model for simple tasks
 
 ```bash
-claude mcp add junior-fast \
-  --env OPENAI_API_KEY=sk-your-key \
-  --env JUNIOR_MODEL=gpt-5.2 \
-  --env JUNIOR_REASONING=medium \
-  -- bun /path/to/junior-mcp-server/src/index.ts
+claude mcp add \
+  --env OPENAI_API_KEY=sk-your-key JUNIOR_MODEL=gpt-5.2 JUNIOR_REASONING=medium \
+  --transport stdio junior-fast \
+  -- bun /absolute/path/to/junior-mcp-server/src/index.ts
 ```
 
 Now you have both `junior` (heavy thinker) and `junior-fast` (quick answers).
