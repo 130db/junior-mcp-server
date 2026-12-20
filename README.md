@@ -18,8 +18,8 @@ Because two brains are better than one. Claude is your lead dev. Junior is the e
 - There is no `dist/` build any more. Bun runs `src/index.ts` directly.
 - `dist/` is no longer gitignored, and `git pull` does not delete an old one. An old `node /path/to/dist/index.js` registration can then keep running the stale 1.x build, sandbox hole included. In a fresh clone it fails.
 - Install with `bun install`. A preinstall guard rejects other package managers.
-- A `junior` command linked globally under 1.x still points at `dist/index.js`. Remove it and run `bun link`.
-- Bun loads a `.env` file from the server's working directory; Node did not. See [Environment Variables](#environment-variables).
+- If `which junior` finds a 1.x global link, it still runs `dist/index.js`. Remove it with the tool that created it, then run `bun link`.
+- Bun loads `.env` files (such as `.env` and `.env.local`) from the server's working directory; Node did not. See [Environment Variables](#environment-variables).
 
 Stored OAuth tokens in `~/.junior/auth.json` keep working. You do not need to log in again.
 
@@ -52,14 +52,14 @@ Stored OAuth tokens in `~/.junior/auth.json` keep working. You do not need to lo
 
 These changes can make a call that worked in 1.x fail or act differently:
 
-| Call                                                                                     | 1.x                                    | 2.0.0              |
-| ---------------------------------------------------------------------------------------- | -------------------------------------- | ------------------ |
-| `junior_write` through a symlinked directory or dangling symlink that points outside cwd | Wrote the file outside cwd             | Refused (security) |
-| `junior_delete` on a symlink to a file                                                   | Deleted the target, kept the link      | Deletes the link   |
-| `junior_delete` on a symlink to a directory                                              | Refused as a directory                 | Deletes the link   |
-| `junior_delete` on a broken symlink                                                      | `File not found`                       | Deletes the link   |
-| `junior_delete` on a link in a directory that resolves outside cwd, pointing back inside | Deleted the target inside cwd          | Refused            |
-| `junior_edit` with `$&` or `$$` in `new_text`                                            | `$&` became the match, `$$` became `$` | Inserted literally |
+| Call                                                                                     | 1.x                                                                       | 2.0.0              |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------ |
+| `junior_write` through a symlinked directory or dangling symlink that points outside cwd | Wrote the file outside cwd                                                | Refused (security) |
+| `junior_delete` on a symlink to a file                                                   | Deleted the target, kept the link                                         | Deletes the link   |
+| `junior_delete` on a symlink to a directory                                              | Refused as a directory                                                    | Deletes the link   |
+| `junior_delete` on a broken symlink                                                      | `File not found`                                                          | Deletes the link   |
+| `junior_delete` on a link in a directory that resolves outside cwd, pointing back inside | Deleted the target inside cwd                                             | Refused            |
+| `junior_edit` with `$&`, `$$`, `` $` `` or `$'` in `new_text`                            | Expanded as replacement patterns (`$&` became the match, `$$` became `$`) | Inserted literally |
 
 One change only loosens a rule: names that start with two dots, such as `..notes`, are now allowed.
 
@@ -188,7 +188,7 @@ All paths are relative to the working directory. Path traversal (`../`) and syml
 | `JUNIOR_MODEL`     | `gpt-5.2-codex` | Which OpenAI model Junior uses                             |
 | `JUNIOR_REASONING` | `high`          | Default reasoning effort: `low`, `medium`, `high`, `xhigh` |
 
-Bun also loads a `.env` file from the server's working directory, the same directory the file tools are sandboxed to. An `OPENAI_API_KEY` in that file switches Junior from OAuth to the API key. To turn this off, add `--no-env-file` after `bun` in the `claude mcp add` command.
+Bun also loads `.env` files (such as `.env` and `.env.local`) from the server's working directory, the same directory the file tools are sandboxed to. An `OPENAI_API_KEY` in one of them switches Junior from OAuth to the API key. To turn this off, add `--no-env-file` after `bun` in the `claude mcp add` command.
 
 ## Example: Switch to a cheaper model for simple tasks
 
@@ -203,7 +203,7 @@ Now you have both `junior` (heavy thinker) and `junior-fast` (quick answers).
 
 ## Rate Limiting
 
-If OpenAI returns a 429 (rate limited) response, Junior records the cooldown period from the `Retry-After` header (defaults to 60 seconds if absent). During cooldown, all tool calls return immediately with a message showing the remaining wait time instead of hitting the API. The cooldown resets when the server restarts.
+If OpenAI returns a 429 (rate limited) response, Junior records the cooldown period from the `Retry-After` header (defaults to 60 seconds if absent). During cooldown, the four tools that call OpenAI (`ask_junior`, `junior_review`, `junior_brainstorm`, `junior_fetch`) fail with a message showing the remaining wait time instead of calling the API. The file tools are not affected. The cooldown resets when the server restarts.
 
 ## License
 

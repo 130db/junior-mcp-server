@@ -99,7 +99,7 @@ claude mcp add --transport stdio junior \
   -- bun /absolute/path/to/src/index.ts
 ```
 
-Bun loads a `.env` file from the server's working directory (the sandbox root). Add `--no-env-file` after `bun` to turn that off.
+Bun loads `.env` files (such as `.env` and `.env.local`) from the server's working directory (the sandbox root). Add `--no-env-file` after `bun` to turn that off.
 
 ### Git Commit & Pull Request Guidelines
 
