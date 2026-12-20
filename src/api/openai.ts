@@ -82,7 +82,9 @@ async function resolveCredentials(): Promise<Credentials> {
 	};
 }
 
-async function parseStreamResponse(response: Response): Promise<OpenAIResponse> {
+async function parseStreamResponse(
+	response: Response,
+): Promise<OpenAIResponse> {
 	const text = await response.text();
 	const lines = text.split("\n");
 

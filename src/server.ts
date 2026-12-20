@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { callJunior, config, formatResponse } from "./api/openai.js";
-import { fsRead, fsWrite, fsEdit, fsDelete } from "./fs/operations.js";
+import { fsDelete, fsEdit, fsRead, fsWrite } from "./fs/operations.js";
 import { getSandboxRoot } from "./fs/sandbox.js";
 
 const server = new McpServer({

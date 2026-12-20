@@ -6,7 +6,7 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["**", "!!**/dist"]
+		"includes": ["**", "!!**/dist", "!.claude/settings.local.json"]
 	},
 	"formatter": {
 		"enabled": true,
@@ -32,6 +32,10 @@
 		}
 	},
 	"overrides": [
+		{
+			"includes": ["package.json"],
+			"formatter": { "indentStyle": "space", "indentWidth": 2 }
+		},
 		{
 			"includes": ["scripts/bump-version.mjs", "scripts/bump-version.test.ts"],
 			"formatter": { "enabled": false },
