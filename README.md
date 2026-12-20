@@ -61,14 +61,13 @@ junior auth status   # Show current authentication method
 
 ## Setup
 
-### 1. Build it
+### 1. Install it
 
 ```bash
 cd junior-mcp-server
-pnpm install
-pnpm build
-pnpm test    # vitest
-pnpm lint    # Biome
+bun install
+bun run test    # vitest, on the Bun runtime
+bun run lint    # Biome
 ```
 
 ### 2. Add to Claude Code
@@ -78,14 +77,14 @@ With API key:
 ```bash
 claude mcp add junior \
   --env OPENAI_API_KEY=sk-your-key \
-  -- node /absolute/path/to/junior-mcp-server/dist/index.js
+  -- bun /absolute/path/to/junior-mcp-server/src/index.ts
 ```
 
 With OAuth (after running `junior auth login`):
 
 ```bash
 claude mcp add junior \
-  -- node /absolute/path/to/junior-mcp-server/dist/index.js
+  -- bun /absolute/path/to/junior-mcp-server/src/index.ts
 ```
 
 ### 3. Verify
@@ -133,7 +132,7 @@ claude mcp add junior-fast \
   --env OPENAI_API_KEY=sk-your-key \
   --env JUNIOR_MODEL=gpt-5.2 \
   --env JUNIOR_REASONING=medium \
-  -- node /path/to/junior-mcp-server/dist/index.js
+  -- bun /path/to/junior-mcp-server/src/index.ts
 ```
 
 Now you have both `junior` (heavy thinker) and `junior-fast` (quick answers).

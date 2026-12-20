@@ -5,12 +5,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Build & Run Commands
 
 ```bash
-pnpm install          # Install dependencies
-pnpm build            # Compile TypeScript → dist/
-pnpm start            # Run the compiled MCP server (dist/index.js)
-pnpm dev              # Watch mode — rebuild on file changes
-pnpm test             # Run the vitest suite once
-pnpm lint             # Biome check (must report zero errors and warnings)
+bun install           # Install dependencies
+bun start             # Run the MCP server from source (bun src/index.ts)
+bun run dev           # Watch mode, restarts on file changes
+bun run typecheck     # Type-check with tsc, tests included (no emit)
+bun run test          # Run the vitest suite once, on the Bun runtime
+bun run lint          # Biome check (must report zero errors and warnings)
 ```
 
 Tests run with vitest, lint and formatting with Biome.
@@ -32,7 +32,7 @@ Junior is an MCP (Model Context Protocol) server that acts as a sidecar to Claud
 
 ## Architecture
 
-Modular structure compiled to `dist/` via `tsc`:
+Modular structure, run directly from `src/` by Bun:
 
 ```
 src/
@@ -66,7 +66,7 @@ Key modules:
 
 - **ES Modules** — `"type": "module"` in package.json, ES2022 target/module
 - **Strict TypeScript** — strict mode enabled in tsconfig
-- **No bundler** — plain `tsc` compilation
+- **No build step** - Bun runs the TypeScript sources directly; `tsc` only type-checks
 - **Tool annotations** — each tool declares `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`
 - **Error handling** — all tool handlers wrap in try/catch and return `isError: true` on failure
 - **OpenAI "developer" role** — system prompts use `role: "developer"` (not "system") per OpenAI Responses API
@@ -90,14 +90,14 @@ With API key:
 ```bash
 claude mcp add junior \
   --env OPENAI_API_KEY=sk-your-key \
-  -- node /absolute/path/to/dist/index.js
+  -- bun /absolute/path/to/src/index.ts
 ```
 
 With OAuth (after `junior auth login`):
 
 ```bash
 claude mcp add junior \
-  -- node /absolute/path/to/dist/index.js
+  -- bun /absolute/path/to/src/index.ts
 ```
 
 ### Git Commit & Pull Request Guidelines
@@ -111,13 +111,13 @@ Regex: `^(feat|fix|perf|test|docs|refactor|build|ci|chore|revert)(\([a-zA-Z0-9 ]
 - Example: `feat(api): Add category filter`
 - Do NOT append `Co-Authored-By` or any other trailers to commit messages.
 - PRs should include: summary, linked issues, steps to test, notes on migrations, config changes.
-- CI readiness: ensure `pnpm test` and `pnpm lint` pass locally before requesting review.
+- CI readiness: ensure `bun run test` and `bun run lint` pass locally before requesting review.
 
 ## Rules
 
 - After implementing or removing any feature, update relevant documentation like README.md or CLAUDE.md.
 - Use Biome for formatting and linting, never ESLint
-- Use pnpm, never npm or yarn
+- Use bun, never npm, yarn or pnpm
 
 ## Using Junior as a Sub-Agent
 
