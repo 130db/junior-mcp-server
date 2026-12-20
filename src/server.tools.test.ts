@@ -132,6 +132,15 @@ describe("tools/list", () => {
 		const read = tools.find((tool) => tool.name === "junior_read");
 		expect(read?.description).toContain(`Sandbox: ${root}`);
 	});
+
+	it("says junior_fetch sends the page text, not raw HTML", async () => {
+		const { tools } = await client.listTools();
+		const fetchTool = tools.find((tool) => tool.name === "junior_fetch");
+		expect(fetchTool?.description).toContain(
+			"strips scripts, styles and comments",
+		);
+		expect(fetchTool?.description).not.toContain("raw HTML");
+	});
 });
 
 describe("ask_junior", () => {

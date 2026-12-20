@@ -246,7 +246,7 @@ server.registerTool(
 	{
 		title: "Junior Fetch",
 		description: `Have Junior fetch a web page and analyze its content.
-Fetches the URL and sends the raw HTML to Junior with your prompt.
+Fetches the URL, strips scripts, styles and comments, and sends the rest to Junior with your prompt.
 Uses "medium" reasoning effort since web extraction is usually straightforward.
 
 Args:
