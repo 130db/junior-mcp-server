@@ -284,6 +284,35 @@ describe("junior_fetch", () => {
 		expect(message?.content).toContain("<h1>Title</h1>");
 	});
 
+	it("strips scripts, styles and comments and calls the rest text content", async () => {
+		const page = [
+			'<script type="module">track("a < b")</script>',
+			"<SCRIPT>alert(1)</SCRIPT>",
+			"<style>h1 { color: red }</style>",
+			"<!-- hidden\nnote -->",
+			"<h1>Title</h1>",
+		].join("\n");
+		fetchMock.mockImplementation(async (input) =>
+			String(input) === "https://example.com/"
+				? new Response(page)
+				: Response.json(apiReply),
+		);
+		await call("junior_fetch", {
+			url: "https://example.com/",
+			prompt: "Get the headline",
+		});
+
+		const body = apiBody(1);
+		const [message] = body.input as Array<{ content: string }>;
+		expect(message?.content).toBe(
+			"Get the headline\n\nHere is the content from https://example.com/:\n\n<h1>Title</h1>",
+		);
+		expect(body.instructions).toContain(
+			"the text content of a fetched web page",
+		);
+		expect(body.instructions).not.toContain("raw HTML");
+	});
+
 	it("reports a page that fails to load", async () => {
 		fetchMock.mockResolvedValue(
 			new Response("", { status: 404, statusText: "Not Found" }),

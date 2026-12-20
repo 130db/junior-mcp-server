@@ -218,12 +218,81 @@ describe("callJunior with OPENAI_API_KEY", () => {
 		});
 	});
 
-	it("throws on another error status without a cooldown", async () => {
+	it("throws on another error status without a cooldown or a retry", async () => {
 		fetchMock.mockResolvedValue(new Response("boom", { status: 500 }));
 		await expect(openai.callJunior("Do it", "medium")).rejects.toThrow(
 			"Junior got rejected (500): boom\nModel: gpt-5.4 | Reasoning: medium",
 		);
 		expect(rateLimit.checkRateLimit()).toBeNull();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("callJunior retries", () => {
+	const unavailable = (status: number) => () =>
+		Promise.resolve(new Response("busy", { status }));
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.stubEnv("OPENAI_API_KEY", "sk-test");
+	});
+
+	it.each([502, 503, 504])(
+		"retries a %i and returns the next answer",
+		async (status) => {
+			fetchMock
+				.mockImplementationOnce(unavailable(status))
+				.mockResolvedValueOnce(json(completed));
+
+			const result = openai.callJunior("Do it", "high");
+			await vi.runAllTimersAsync();
+
+			await expect(result).resolves.toMatchObject({ text: "Hello there." });
+			expect(fetchMock).toHaveBeenCalledTimes(2);
+		},
+	);
+
+	it("waits 1 s, then 2 s, then gives up after two retries", async () => {
+		fetchMock.mockImplementation(unavailable(503));
+
+		const result = openai.callJunior("Do it", "high");
+		const rejected = expect(result).rejects.toThrow(
+			"Junior got rejected (503): busy",
+		);
+
+		await vi.advanceTimersByTimeAsync(0);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(999);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		await vi.advanceTimersByTimeAsync(1999);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(fetchMock).toHaveBeenCalledTimes(3);
+
+		await rejected;
+		await vi.runAllTimersAsync();
+		expect(fetchMock).toHaveBeenCalledTimes(3);
+	});
+
+	it("records a 429 that arrives on a retry and stops", async () => {
+		fetchMock.mockImplementationOnce(unavailable(503)).mockResolvedValueOnce(
+			new Response("slow down", {
+				status: 429,
+				headers: { "Retry-After": "30" },
+			}),
+		);
+
+		const result = openai.callJunior("Do it", "high");
+		const rejected = expect(result).rejects.toThrow(
+			"Junior got rejected (429): slow down",
+		);
+		await vi.runAllTimersAsync();
+		await rejected;
+
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(rateLimit.checkRateLimit()).toContain("Try again in ~30s");
 	});
 });
 
@@ -354,6 +423,74 @@ describe("callJunior with OAuth tokens", () => {
 			chatgpt_account_id: "acct_new",
 		});
 		expect(saved.expires_at).toBeGreaterThan(Date.now() / 1000 + 3500);
+	});
+
+	it("shares one refresh between concurrent calls", async () => {
+		writeTokens({
+			access_token: accessToken("acct_old"),
+			refresh_token: "r_old",
+			expires_at: 0,
+			chatgpt_account_id: "acct_old",
+		});
+		const fresh = accessToken("acct_new");
+		fetchMock.mockImplementation(async (input) =>
+			String(input) === constants.OAUTH_TOKEN_URL
+				? json({
+						access_token: fresh,
+						refresh_token: "r_new",
+						expires_in: 3600,
+					})
+				: sse({ type: "response.completed", response: completed }),
+		);
+
+		await Promise.all([
+			openai.callJunior("One", "high"),
+			openai.callJunior("Two", "high"),
+		]);
+
+		const urls = fetchMock.mock.calls.map(([url]) => String(url));
+		expect(urls.filter((url) => url === constants.OAUTH_TOKEN_URL)).toEqual([
+			constants.OAUTH_TOKEN_URL,
+		]);
+		expect(
+			urls.filter((url) => url === constants.CHATGPT_API_URL),
+		).toHaveLength(2);
+		for (const call of [1, 2]) {
+			expect(sentRequest(call).headers).toMatchObject({
+				Authorization: `Bearer ${fresh}`,
+			});
+		}
+	});
+
+	it("tries the refresh again after a failed one", async () => {
+		writeTokens({
+			access_token: accessToken("acct_old"),
+			refresh_token: "r_old",
+			expires_at: 0,
+			chatgpt_account_id: "acct_old",
+		});
+		fetchMock
+			.mockResolvedValueOnce(new Response("nope", { status: 500 }))
+			.mockResolvedValueOnce(
+				json({
+					access_token: accessToken("acct_new"),
+					refresh_token: "r_new",
+					expires_in: 3600,
+				}),
+			)
+			.mockResolvedValueOnce(
+				sse({ type: "response.completed", response: completed }),
+			);
+
+		await expect(openai.callJunior("Do it", "high")).rejects.toThrow(
+			"Token refresh failed (500): nope",
+		);
+		await expect(openai.callJunior("Do it", "high")).resolves.toMatchObject({
+			text: "Hello there.",
+		});
+		expect(String(fetchMock.mock.calls[1]?.[0])).toBe(
+			constants.OAUTH_TOKEN_URL,
+		);
 	});
 
 	it("does not save anything when the refresh fails", async () => {
