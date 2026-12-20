@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -5,9 +6,14 @@ import { callJunior, config, formatResponse } from "./api/openai.js";
 import { fsDelete, fsEdit, fsRead, fsWrite } from "./fs/operations.js";
 import { getSandboxRoot } from "./fs/sandbox.js";
 
-const server = new McpServer({
+// src/ and dist/ both sit next to package.json, so every bump shows up here.
+const { version } = JSON.parse(
+	readFileSync(new URL("../package.json", import.meta.url), "utf-8"),
+) as { version: string };
+
+export const server = new McpServer({
 	name: "junior-mcp-server",
-	version: "1.0.0",
+	version,
 });
 
 // === Tool 1: ask_junior ===
